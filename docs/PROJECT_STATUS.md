@@ -1,36 +1,30 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 1A — Basic Project Structure & Foundation
+**Current Stage:** Stage 1 Consolidated Foundation (1A + 1B Complete & Audited)
 **Last Updated:** 2026-12-02
 
 ## Completed Tasks
 
-- Initialized Git repository and root npm workspace (`frontend/` + `backend/`).
-- Configured `.gitignore`, `.editorconfig`, TypeScript strict mode, and ESLint across workspaces.
-- Built Express + TypeScript backend (`src/app.ts`, `src/server.ts`) with `helmet`, `cors`, Zod validation, request logging, centralized error handling, and graceful shutdown.
-- Implemented `GET /api/health`, `GET /api/ready`, and `GET /api/v1/system/status`.
-- Configured Prisma ORM (`backend/prisma/schema.prisma`) with `SystemMetadata` foundation model and generated Prisma Client (`v6.19.3`).
-- Built React 19 + Vite + TypeScript + Tailwind CSS v4 dark-mode application shell with collapsible sidebar, responsive mobile drawer, top bar connectivity badges, and all 7 routes.
-- Connected frontend to backend `/api/v1/system/status` via reusable `apiGet` client and `useSystemStatus` hook.
-- Created `docs/` (`ARCHITECTURE.md`, `DEVELOPMENT_PLAN.md`, `DATABASE_SCHEMA.md`, `API_CONTRACTS.md`, `DECISIONS.md`) and `README.md`.
+- Consolidated physical PostgreSQL 18 storage (`database/data/`) and backups (`database/backups/`) inside `E:\OBSIDIAN AI\database\` with project-relative lifecycle scripts (`database/scripts/*.ps1`) and explicit `.gitignore` exclusions.
+- Rotated `obsidian_user` password via `SCRAM-SHA-256` and updated `backend/.env` securely without weakening `pg_hba.conf`.
+- Verified logical backup (`npm run db:backup`) and full restoration (`pg_restore`) into disposable verification database `obsidian_ai_restore_verify` (18 tables, `0002_core_operational_schema`, `incident_number_seq`).
+- Implemented all 15 operational SQLAlchemy 2.0 models, `X-Operator-Token` authorization, atomic audit logging with secret redaction, deterministic incident lifecycle rules, and Services/Incidents/Dashboard/Audit APIs.
+- Expanded automated test coverage to **13 Pytest backend tests** and **4 Vitest frontend tests**, all passing.
 
 ## Verified Functionality
 
-- `npm run db:generate` — Passed (Prisma Client v6.19.3 generated).
-- `npm run typecheck` — Passed (backend & frontend strict TypeScript).
-- `npm run lint` — Passed (ESLint across backend & frontend).
-- `npm run test` — Passed (7 backend tests + 3 frontend tests = 10/10 passing).
-- `npm run build` — Passed (backend `tsc` + frontend `vite build`).
-- Live backend probe: `GET /api/health` (200), `GET /api/v1/system/status` (200), `GET /api/ready` (503 when `DATABASE_URL` unconfigured).
+- `alembic -c database/alembic.ini current`: `0002_core_operational_schema (head)` (18 tables verified).
+- `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`: All passing.
+- `npm run test`: 13/13 Pytest + 4/4 Vitest passing.
+- Live FastAPI + PostgreSQL probe: `/api/health`, `/api/ready`, `/api/v1/system/status`, `/api/v1/services`, `/api/v1/topology`, `/api/v1/incidents`, `/api/v1/dashboard/summary`, `/api/v1/audit/events`, and `/api/docs` all returned `200 OK`.
 
-## Blockers / Pending Configuration
+## Blockers & Notes
 
-- **PostgreSQL Connection & Migration (`npm run db:migrate`):** PostgreSQL is installed on the host (`C:\Program Files\PostgreSQL`), but `backend/.env` with valid `DATABASE_URL` credentials for the `obsidian_ai` database has not been configured yet. Therefore, live PostgreSQL connectivity and initial Prisma migration remain pending user credential setup.
+- **Original Directory:** `E:\OBSIDIAN_DATABASE` remains intact as a retained rollback copy and is eligible for manual removal now that `database/data/` and `database/backups/` are verified.
+- **pgAdmin Note:** Update the saved `obsidian_user` password in pgAdmin after password rotation.
 
 ## Deliberately Deferred Features
 
-- Separate Demo IT Environment (`demo-infrastructure`), demo database, and failure injection
-- AI investigation engine and provider implementations
-- Incident monitoring, prioritization, and real-time operational dashboard charts
-- Runbook execution engine, deterministic safety policies, and approval workflows
-- Audit/analytics pipelines and automated post-incident reporting
+- Stage 2 Premium Interactive Operations Dashboard
+- Separate Demo IT Environment (`demo-infrastructure`) & monitoring (Stage 3)
+- LLM investigation, blast radius engine, runbook execution, safety decisioning, failure simulator, and analytics/reporting (Stages 4–10)

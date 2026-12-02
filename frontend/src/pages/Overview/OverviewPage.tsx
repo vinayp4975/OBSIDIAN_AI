@@ -1,8 +1,11 @@
 import { AlertCircle, Cpu, Database, Globe, Server } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { PageShell } from '../../components/common/PageShell';
 import { StatusBadge, type BadgeTone } from '../../components/ui/StatusBadge';
 import type { AppOutletContext } from '../../layouts/AppLayout';
+import { fetchDashboardSummary } from '../../services/systemService';
+import type { DashboardSummaryData } from '../../types/system';
 
 function mapStatusTone(status: string | undefined): BadgeTone {
   switch (status) {
@@ -22,12 +25,47 @@ function mapStatusTone(status: string | undefined): BadgeTone {
 export function OverviewPage() {
   const { status, loading, error, errorCode, lastCheckedAt } =
     useOutletContext<AppOutletContext>();
+  const [summary, setSummary] = useState<DashboardSummaryData | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState<boolean>(true);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadSummary = async () => {
+      if (error) {
+        setSummary(null);
+        setSummaryLoading(false);
+        return;
+      }
+      setSummaryLoading(true);
+      try {
+        const data = await fetchDashboardSummary();
+        if (active) {
+          setSummary(data);
+          setSummaryError(null);
+        }
+      } catch (err) {
+        if (active) {
+          setSummary(null);
+          setSummaryError(err instanceof Error ? err.message : 'Unable to load dashboard summary');
+        }
+      } finally {
+        if (active) {
+          setSummaryLoading(false);
+        }
+      }
+    };
+    void loadSummary();
+    return () => {
+      active = false;
+    };
+  }, [error, lastCheckedAt]);
 
   return (
     <PageShell
       title="Platform Overview"
-      description="Live backend connectivity, PostgreSQL readiness, and integration boundary status for OBSIDIAN AI."
-      stageTag="Stage 1A Foundation"
+      description="Live backend connectivity, PostgreSQL readiness, and operational summary for OBSIDIAN AI."
+      stageTag="Stage 1B Operational Foundation"
     >
       {error ? (
         <div
@@ -150,12 +188,42 @@ export function OverviewPage() {
       </div>
 
       <section className="rounded-lg border border-[#272B35] bg-[#16191F] p-5">
-        <h2 className="text-sm font-semibold text-[#F4F4F5]">Foundation Telemetry Boundary</h2>
-        <p className="mt-2 text-sm text-[#A1A1AA]">
-          This foundation shell verifies live frontend-to-backend communication and PostgreSQL
-          readiness without displaying fabricated operational metrics or simulated incidents. The
-          full interactive operations dashboard will be built in Stage 2.
-        </p>
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-[#F4F4F5]">Database-Backed Operational Summary</h2>
+          <span className="text-xs text-[#A1A1AA]">
+            {summaryLoading ? 'Loading...' : summary ? 'Live PostgreSQL' : 'Unavailable'}
+          </span>
+        </div>
+        {summaryError ? (
+          <p className="mt-2 text-sm text-[#EF4444]">{summaryError}</p>
+        ) : summary ? (
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-md border border-[#272B35] bg-[#111318] p-3">
+              <div className="text-xs text-[#A1A1AA]">Registered Services</div>
+              <div className="mt-1 text-lg font-semibold text-[#F4F4F5]">{summary.total_services}</div>
+            </div>
+            <div className="rounded-md border border-[#272B35] bg-[#111318] p-3">
+              <div className="text-xs text-[#A1A1AA]">Active Incidents</div>
+              <div className="mt-1 text-lg font-semibold text-[#F4F4F5]">{summary.active_incidents}</div>
+            </div>
+            <div className="rounded-md border border-[#272B35] bg-[#111318] p-3">
+              <div className="text-xs text-[#A1A1AA]">Critical Active</div>
+              <div className="mt-1 text-lg font-semibold text-[#F4F4F5]">
+                {summary.critical_active_incidents}
+              </div>
+            </div>
+            <div className="rounded-md border border-[#272B35] bg-[#111318] p-3">
+              <div className="text-xs text-[#A1A1AA]">Verified Resolved</div>
+              <div className="mt-1 text-lg font-semibold text-[#F4F4F5]">
+                {summary.verified_resolved_incidents}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-[#A1A1AA]">
+            Dashboard summary unavailable while backend or PostgreSQL is disconnected.
+          </p>
+        )}
         {lastCheckedAt ? (
           <p className="mt-3 font-mono text-xs text-[#A1A1AA]">
             Last status check: {new Date(lastCheckedAt).toLocaleString()}

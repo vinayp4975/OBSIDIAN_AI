@@ -8,74 +8,106 @@ OBSIDIAN AI is a modular monolith platform designed to detect infrastructure inc
 
 ## Current Status
 
-**Stage 1A — Basic Project Structure & Foundation**
+**Stage 1A — Basic Project Structure, FastAPI Backend Migration & Local Hard Disk PostgreSQL**
 
-Implemented in this stage:
-- Root npm workspace (`frontend` + `backend`)
-- React + Vite + TypeScript + Tailwind CSS dark-mode operations shell with 7 navigation routes
-- Node.js + Express + TypeScript modular backend with Zod validation and centralized error handling
-- Standalone PostgreSQL + Prisma ORM foundation configuration
+Implemented and verified:
+- React 19 + Vite + TypeScript + Tailwind CSS v4 dark-mode operations shell with 7 navigation routes
+- Python 3.12 + FastAPI + Uvicorn modular backend with Pydantic v2 validation, configurable CORS, security headers, request logging, and centralized error handling
+- Dedicated standalone PostgreSQL 18 instance stored inside the project at `database/data/` (port `5433`, database `obsidian_ai`, backups in `database/backups/`)
+- SQLAlchemy 2.0 + Psycopg 3 + Alembic migrations (`0001_initial_foundation`)
 - Live frontend-to-backend connectivity and readiness reporting (`/api/health`, `/api/ready`, `/api/v1/system/status`)
-- Automated foundation tests for backend and frontend
-
-Deliberately deferred to subsequent stages:
-- Separate Demo IT Environment (`demo-infrastructure`), AI investigation engine, incident monitoring, policy/approval engine, runbook execution, analytics, and automated incident reporting.
+- Automated tests: Pytest + HTTPX (backend) and Vitest + Testing Library (frontend)
 
 ## Technology Stack
 
 - **Frontend:** React 19, Vite, TypeScript, Tailwind CSS v4, React Router, Lucide React
-- **Backend:** Node.js, Express, TypeScript, Zod, Helmet, CORS, dotenv
-- **Database:** Standalone PostgreSQL, Prisma ORM, Prisma Migrate
-- **Testing & Quality:** Vitest, Supertest, Testing Library, ESLint, TypeScript strict mode
+- **Backend:** Python 3.12, FastAPI, Uvicorn, Pydantic, Pydantic Settings
+- **Database & Migrations:** Standalone PostgreSQL 18, SQLAlchemy 2.0, Psycopg 3, Alembic
+- **Testing & Quality:** Pytest, HTTPX, Vitest, Testing Library, ESLint, TypeScript strict mode
 
 ## Repository Structure
 
 ```text
 OBSIDIAN AI/
-├── frontend/          # React + Vite + TypeScript operations UI
-├── backend/           # Express + TypeScript + Prisma API server
-├── docs/              # Architecture, roadmap, schema, API contracts, and ADRs
-├── package.json       # Root npm workspace scripts
-├── .gitignore
-└── .editorconfig
+├── frontend/               # React + Vite + TypeScript operations UI
+├── backend/                # Python + FastAPI + SQLAlchemy API server
+│   ├── app/
+│   │   ├── api/routes/     # FastAPI endpoints (/api/health, /api/ready, /api/v1/system/status)
+│   │   ├── config/         # Pydantic Settings environment configuration
+│   │   ├── core/           # Middleware & centralized exception handlers
+│   │   ├── database/       # SQLAlchemy engine, session factory, health checks
+│   │   ├── integrations/   # Future AI & target-system interface contracts
+│   │   ├── models/         # SQLAlchemy ORM models
+│   │   ├── schemas/        # Pydantic response schemas
+│   │   ├── utils/          # Standard JSON envelope helpers
+│   │   └── main.py         # FastAPI application factory & lifespan
+│   ├── tests/              # Pytest test suite
+│   └── requirements.txt
+├── database/               # Dedicated database management & migrations
+│   ├── migrations/         # Alembic migration environment & versions
+│   ├── seeds/              # Future seed scripts and fixtures
+│   ├── scripts/            # Configurable PostgreSQL start/stop/status/backup scripts
+│   ├── alembic.ini         # CWD-independent Alembic configuration
+│   └── README.md
+├── docs/                   # Architecture, roadmap, schema, API contracts, and ADRs
+└── package.json            # Root convenience scripts
 ```
 
 ## Prerequisites
 
-- **Node.js** >= 20.0.0 (`v24.15.0` verified)
-- **npm** >= 10.0.0 (`11.12.1` verified)
-- **PostgreSQL** (standalone local or remote instance; database `obsidian_ai`)
+- **Python** >= 3.12 (`3.12.10` verified)
+- **Node.js** >= 20.0.0 (`v24.15.0` verified) and **npm** >= 10.0.0
+- **PostgreSQL 18** binaries on the host machine (default `C:\Program Files\PostgreSQL\18\bin`, configurable via `OBSIDIAN_PG_BIN`)
 
 ## Setup & Installation
 
-1. **Install dependencies:**
+1. **Frontend dependencies:**
    ```bash
    npm install
    ```
 
-2. **Configure environment files** (do not commit `.env` files):
-   - Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` to your PostgreSQL instance:
-     ```env
-     DATABASE_URL=postgresql://USERNAME:PASSWORD@localhost:5432/obsidian_ai
-     ```
-   - Copy `frontend/.env.example` to `frontend/.env` (defaults to `http://localhost:5000/api`).
-
-3. **Generate Prisma client & run migrations** (requires running PostgreSQL):
+2. **Backend Python virtual environment:**
    ```bash
-   npm run db:generate
+   python -m venv backend/.venv
+   backend\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+   ```
+
+3. **Dedicated PostgreSQL Instance (`database/data/`):**
+   - Start PostgreSQL: `npm run db:start` (or `database/scripts/start-postgres.ps1`)
+   - Check status: `npm run db:status`
+   - Stop cleanly before disconnecting the drive: `npm run db:stop`
+
+4. **Apply Alembic migrations:**
+   ```bash
    npm run db:migrate
    ```
+
+## Portability & Running on Another Computer
+
+If moving the `OBSIDIAN AI` project directory or its hard disk to another Windows computer:
+1. Ensure **PostgreSQL 18** (same major version `18.x` for binary data-directory compatibility), **Python 3.12+**, and **Node.js 20+** are installed on the host.
+2. Database scripts resolve `database/data/`, `database/backups/`, and `database/logs/` relative to the repository root regardless of drive letter. Override with `OBSIDIAN_PG_DATA`, `OBSIDIAN_PG_LOG`, or `OBSIDIAN_PG_BIN` if needed.
+3. Recreate `backend/.venv` if Python's host path changed, reinstall `frontend` dependencies (`npm install`) if needed, and verify `backend/.env` `DATABASE_URL` port (`5433`) matches `postgresql.conf`.
+4. **Always run `npm run db:stop` before disconnecting the hard disk.** Never copy `database/data/` while PostgreSQL is running.
+
+## Backup & Restoration
+
+- **Backup:** Run `npm run db:backup` (uses `pg_dump -F c` into `database/backups/`).
+- **Restore:** Create a target database and run `pg_restore -h localhost -p 5433 -U obsidian_user -d <target_db> --no-owner --no-privileges <backup.dump>`.
 
 ## Development Commands
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Run both frontend (`:5173`) and backend (`:5000`) concurrently |
+| `npm run dev` | Run frontend (`:5173`) and FastAPI backend (`:5000`) concurrently |
 | `npm run dev:frontend` | Start Vite dev server at `http://localhost:5173` |
-| `npm run dev:backend` | Start Express dev server at `http://localhost:5000` |
-| `npm run build` | Type-check and build backend and frontend for production |
-| `npm run typecheck` | Run TypeScript strict type-checking across workspaces |
-| `npm run lint` | Run ESLint across backend and frontend |
-| `npm run test` | Execute Vitest unit & integration tests |
-| `npm run db:generate` | Generate Prisma Client from `backend/prisma/schema.prisma` |
-| `npm run db:migrate` | Run Prisma Migrate against configured PostgreSQL |
+| `npm run dev:backend` | Start Uvicorn FastAPI server at `http://localhost:5000` |
+| `npm run build` | Type-check and build frontend for production |
+| `npm run typecheck` | Run TypeScript strict type-checking on frontend |
+| `npm run lint` | Run ESLint on frontend |
+| `npm run test` | Run Pytest (backend) and Vitest (frontend) |
+| `npm run db:start` | Start the dedicated PostgreSQL 18 instance on port `5433` |
+| `npm run db:stop` | Safely stop the dedicated PostgreSQL 18 instance |
+| `npm run db:status` | Check dedicated PostgreSQL 18 status |
+| `npm run db:migrate` | Run `alembic -c database/alembic.ini upgrade head` |
+| `npm run db:seed` | Run optional idempotent development seed script (`database/seeds/dev_seed.py`) |

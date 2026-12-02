@@ -1,29 +1,57 @@
-# OBSIDIAN AI — Database Schema Design
+# OBSIDIAN AI — Database Schema & Storage Design
 
-## Current Migration Status (Stage 1A)
+## Storage & Migration Status (Stage 1B)
 
-- **ORM:** Prisma ORM (`backend/prisma/schema.prisma`)
-- **Provider:** PostgreSQL (`obsidian_ai`)
-- **Foundation Entity Implemented:**
-  - `SystemMetadata` (`system_metadata` table) — UUID primary key, unique `key`, `value`, `created_at`, `updated_at`. Used to verify Prisma client generation and schema migrations without prematurely locking in operational module schemas.
+- **Database Engine:** Standalone PostgreSQL 18 (`database/data/`, port `5433`, gitignored)
+- **Backups:** Logical `pg_dump -F c` archives in `database/backups/` (gitignored); restoration verified against disposable database `obsidian_ai_restore_verify`.
+- **Database / Role:** `obsidian_ai` owned by `obsidian_user` (`scram-sha-256`)
+- **ORM & Migrations:** SQLAlchemy 2.0 + Psycopg 3 + Alembic (`database/alembic.ini` & `database/migrations/`)
+- **Applied Revisions:**
+  1. `0001_initial_foundation` — `system_metadata`
+  2. `0002_core_operational_schema` (head) — 15 operational tables + `incident_number_seq` sequence
 
-> Note: Operational entities below are architecturally planned and will be migrated incrementally in their respective development stages.
+## Entity-Relationship Overview
 
-## Planned Operational Entities (16 Core Entities)
+```mermaid
+erDiagram
+    services ||--o{ service_dependencies : "service_id"
+    services ||--o{ service_dependencies : "depends_on_service_id"
+    services ||--o{ incidents : "primary_service_id"
+    services ||--o{ evidence : "service_id"
+    services ||--o{ health_checks : "service_id"
+    incidents ||--o{ incident_events : "incident_id"
+    incidents ||--o{ evidence : "incident_id"
+    incidents ||--o{ investigations : "incident_id"
+    incidents ||--o{ recovery_plans : "incident_id"
+    incidents ||--o{ approvals : "incident_id"
+    incidents ||--o{ executions : "incident_id"
+    incidents ||--o{ verification_results : "incident_id"
+    incidents ||--o{ audit_events : "incident_id"
+    runbooks ||--o{ runbook_steps : "runbook_id"
+    runbooks ||--o{ recovery_plans : "runbook_id"
+    investigations ||--o{ recovery_plans : "investigation_id"
+    recovery_plans ||--o{ approvals : "recovery_plan_id"
+    recovery_plans ||--o{ executions : "recovery_plan_id"
+    executions ||--o{ execution_steps : "execution_id"
+    executions ||--o{ verification_results : "execution_id"
+```
 
-1. **`Service`** — Registered services from the target IT environment (UUID, name, type, criticality, status).
-2. **`ServiceDependency`** — Directed dependency graph edges (`upstreamServiceId` -> `downstreamServiceId`, dependency type).
-3. **`Incident`** — Detected operational incidents (title, severity, priority score, status, affected service FK, timestamps).
-4. **`IncidentEvent`** — Chronological state transitions and timeline events linked to an `Incident`.
-5. **`Evidence`** — Logs, metrics, and health snapshots attached to an `Incident` for triage.
-6. **`Investigation`** — Structured AI & deterministic root-cause analysis linked to an `Incident`.
-7. **`Runbook`** — Approved remediation playbooks with risk level and target service type.
-8. **`RunbookStep`** — Ordered deterministic steps belonging to a `Runbook`.
-9. **`RecoveryPlan`** — Candidate recovery plan linking an `Incident` and `Investigation` to a `Runbook`.
-10. **`AgentPolicy`** — Deterministic safety rules governing autonomy level, blast radius limits, and approval requirements.
-11. **`Approval`** — Human-in-the-loop approval or rejection records for gated `RecoveryPlan`s.
-12. **`Execution`** — Runtime execution record of an approved `RecoveryPlan`.
-13. **`ExecutionStep`** — Step-by-step execution status, output summary, and duration for an `Execution`.
-14. **`HealthCheck`** — Post-recovery or periodic service health probe definitions and results.
-15. **`VerificationResult`** — Outcome of post-execution recovery verification linked to an `Execution`.
-16. **`AuditEvent`** — Immutable audit log capturing actor, action, target entity, policy decision, and timestamp.
+## Implemented Tables (16 Application Tables)
+
+1. **`system_metadata`** — Foundation key/value metadata (`key` unique).
+2. **`services`** — Registered infrastructure components (`service_key` unique, `health_status` defaults to `unknown`, `is_seed` flag, JSONB `metadata`).
+3. **`service_dependencies`** — Directed dependency edges (`uq_service_dependency_pair`, `ck_service_dependency_no_self`).
+4. **`incidents`** — Operational incidents (`incident_number` unique via `incident_number_seq`, `priority_score` 0..100 check, `is_seed` flag, `detected_at`, `resolved_at`, `escalated_at`).
+5. **`incident_events`** — Chronological incident lifecycle events (`incident_id` FK).
+6. **`evidence`** — Untrusted technical observations (`observed_at` vs `collected_at`, JSONB `structured_data`).
+7. **`investigations`** — Future AI investigation outputs (`confidence_indicator` 0.0..1.0 check, JSONB evidence references).
+8. **`runbooks`** — Versioned remediation playbooks (`uq_runbooks_key_version`, `version >= 1`).
+9. **`runbook_steps`** — Bounded deterministic steps (`uq_runbook_steps_order`, `timeout_seconds >= 1`, `max_retries` 0..10).
+10. **`recovery_plans`** — Proposed recovery strategies & immutable `plan_revision` (`readiness_score` 0..100).
+11. **`agent_policies`** — Safety authorization policies (`policy_key` unique, default `observe`).
+12. **`approvals`** — Approval records bound to `recovery_plan_id` and `plan_revision`.
+13. **`executions`** — Recovery execution records (`idempotency_key` unique).
+14. **`execution_steps`** — Per-step execution outcomes & retry attempts.
+15. **`health_checks`** — Actual service health probe observations (`response_time_ms >= 0`).
+16. **`verification_results`** — Post-recovery verification outcomes linked to `incident_id` and `execution_id`.
+17. **`audit_events`** — Operational audit trail (`request_id`, sanitized JSONB `event_data`, `created_at` indexed).

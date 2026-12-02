@@ -1,0 +1,151 @@
+from enum import Enum
+
+
+class ServiceType(str, Enum):
+    APPLICATION = "application"
+    API = "api"
+    DATABASE = "database"
+    WORKER = "worker"
+    CACHE = "cache"
+    GATEWAY = "gateway"
+    OTHER = "other"
+
+
+class HealthStatus(str, Enum):
+    UNKNOWN = "unknown"
+    HEALTHY = "healthy"
+    DEGRADED = "degraded"
+    UNHEALTHY = "unhealthy"
+    UNREACHABLE = "unreachable"
+
+
+class Criticality(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class DependencyType(str, Enum):
+    HARD = "hard"
+    SOFT = "soft"
+    DATA = "data"
+    ASYNC = "async"
+
+
+class IncidentSeverity(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class IncidentSource(str, Enum):
+    MANUAL = "manual"
+    MONITORING = "monitoring"
+    WEBHOOK = "webhook"
+    DEMO_ENVIRONMENT = "demo_environment"
+
+
+class IncidentStatus(str, Enum):
+    DETECTED = "detected"
+    INVESTIGATING = "investigating"
+    DIAGNOSED = "diagnosed"
+    PLANNING_RECOVERY = "planning_recovery"
+    AWAITING_APPROVAL = "awaiting_approval"
+    EXECUTING = "executing"
+    VERIFYING = "verifying"
+    RESOLVED = "resolved"
+    ESCALATED = "escalated"
+    REOPENED = "reopened"
+
+
+class EvidenceType(str, Enum):
+    LOG = "log"
+    METRIC = "metric"
+    HEALTH_CHECK = "health_check"
+    ERROR = "error"
+    OPERATOR_OBSERVATION = "operator_observation"
+    SYSTEM_EVENT = "system_event"
+
+
+class InvestigationStatus(str, Enum):
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class RiskLevel(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class RecoveryPlanStatus(str, Enum):
+    DRAFT = "draft"
+    PROPOSED = "proposed"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    EXECUTED = "executed"
+    CANCELLED = "cancelled"
+
+
+class PolicyType(str, Enum):
+    OBSERVE = "observe"
+    ASSISTED = "assisted"
+    AUTONOMOUS = "autonomous"
+
+
+class ApprovalStatus(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    EXPIRED = "expired"
+    CANCELLED = "cancelled"
+
+
+class ExecutionStatus(str, Enum):
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    BLOCKED = "blocked"
+
+
+class ExecutionStepStatus(str, Enum):
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
+class CheckType(str, Enum):
+    HTTP = "http"
+    TCP = "tcp"
+    DATABASE = "database"
+    PROCESS = "process"
+    DEPENDENCY = "dependency"
+
+
+class VerificationStatus(str, Enum):
+    PENDING = "pending"
+    VERIFIED = "verified"
+    FAILED = "failed"
+    ESCALATED = "escalated"
+
+
+class ActorType(str, Enum):
+    OPERATOR = "operator"
+    SYSTEM = "system"
+    AGENT = "agent"
+    WEBHOOK = "webhook"
+
+
+class AuditOutcome(str, Enum):
+    SUCCESS = "success"
+    FAILURE = "failure"
+    DENIED = "denied"

@@ -19,6 +19,40 @@ export interface ApiErrorEnvelope {
   };
 }
 
+export interface ServiceHealthDistribution {
+  unknown: number;
+  healthy: number;
+  degraded: number;
+  unhealthy: number;
+  unreachable: number;
+}
+
+export interface IncidentSummaryItem {
+  id: string;
+  incident_number: string;
+  title: string;
+  severity: string;
+  status: string;
+  source: string;
+  is_seed: boolean;
+  detected_at: string;
+}
+
+export interface DashboardSummaryData {
+  total_services: number;
+  total_incidents: number;
+  active_incidents: number;
+  critical_active_incidents: number;
+  verified_resolved_incidents: number;
+  seed_services_count: number;
+  seed_incidents_count: number;
+  service_health_distribution: ServiceHealthDistribution;
+  recent_incidents: IncidentSummaryItem[];
+  mttr_seconds: number | null;
+  automation_success_rate: number | null;
+  ai_accuracy: number | null;
+  metrics_status: string;
+}
 export interface BackendHealthData {
   service: string;
   status: 'healthy';

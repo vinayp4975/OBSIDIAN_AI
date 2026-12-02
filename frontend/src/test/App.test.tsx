@@ -11,26 +11,59 @@ describe('OBSIDIAN AI Frontend Foundation', () => {
   it('renders the application shell and all seven navigation links', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          success: true,
-          data: {
-            application: 'OBSIDIAN AI',
-            version: '0.1.0',
-            environment: 'test',
-            backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
-            database: {
-              status: 'unconfigured',
-              provider: 'postgresql',
-              message: 'DATABASE_URL is not configured',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/dashboard/summary')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                total_services: 0,
+                total_incidents: 0,
+                active_incidents: 0,
+                critical_active_incidents: 0,
+                verified_resolved_incidents: 0,
+                seed_services_count: 0,
+                seed_incidents_count: 0,
+                service_health_distribution: {
+                  unknown: 0,
+                  healthy: 0,
+                  degraded: 0,
+                  unhealthy: 0,
+                  unreachable: 0,
+                },
+                recent_incidents: [],
+                mttr_seconds: null,
+                automation_success_rate: null,
+                ai_accuracy: null,
+                metrics_status: 'unavailable_in_stage_1b',
+              },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            success: true,
+            data: {
+              application: 'OBSIDIAN AI',
+              version: '0.1.0',
+              environment: 'test',
+              backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+              database: {
+                status: 'unconfigured',
+                provider: 'postgresql',
+                message: 'DATABASE_URL is not configured',
+              },
+              aiProvider: { status: 'unconfigured', provider: null, model: null },
+              targetEnvironment: { status: 'unconfigured', configured: false },
+              timestamp: new Date().toISOString(),
             },
-            aiProvider: { status: 'unconfigured', provider: null, model: null },
-            targetEnvironment: { status: 'unconfigured', configured: false },
-            timestamp: new Date().toISOString(),
-          },
-        }),
+          }),
+        };
       }),
     );
 
@@ -53,6 +86,82 @@ describe('OBSIDIAN AI Frontend Foundation', () => {
       expect(screen.getByText('Backend: Connected')).toBeInTheDocument();
     });
     expect(screen.getByText('PostgreSQL: Unconfigured')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Registered Services')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Active Incidents')).toBeInTheDocument();
+  });
+
+  it('displays PostgreSQL Healthy badge when backend reports healthy database', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/dashboard/summary')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                total_services: 2,
+                total_incidents: 1,
+                active_incidents: 1,
+                critical_active_incidents: 0,
+                verified_resolved_incidents: 0,
+                seed_services_count: 0,
+                seed_incidents_count: 0,
+                service_health_distribution: {
+                  unknown: 2,
+                  healthy: 0,
+                  degraded: 0,
+                  unhealthy: 0,
+                  unreachable: 0,
+                },
+                recent_incidents: [],
+                mttr_seconds: null,
+                automation_success_rate: null,
+                ai_accuracy: null,
+                metrics_status: 'unavailable_in_stage_1b',
+              },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            success: true,
+            data: {
+              application: 'OBSIDIAN AI',
+              version: '0.1.0',
+              environment: 'test',
+              backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+              database: {
+                status: 'healthy',
+                provider: 'postgresql',
+                latencyMs: 2,
+                message: 'PostgreSQL connection verified',
+              },
+              aiProvider: { status: 'unconfigured', provider: null, model: null },
+              targetEnvironment: { status: 'unconfigured', configured: false },
+              timestamp: new Date().toISOString(),
+            },
+          }),
+        };
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('PostgreSQL: Healthy')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Live PostgreSQL')).toBeInTheDocument();
   });
 
   it('displays backend unavailable alert when API request fails', async () => {

@@ -2,7 +2,13 @@
 node_modules/
 **/node_modules/
 
+# Physical database storage, backups, and logs
+/database/data/
+/database/backups/
+/database/logs/
+
 # Python environments & caches
+/backend/.venv/
 .venv/
 **/.venv/
 venv/
@@ -14,6 +20,7 @@ __pycache__/
 .ruff_cache/
 
 # Environment variables
+/backend/.env
 .env
 .env.*
 !.env.example

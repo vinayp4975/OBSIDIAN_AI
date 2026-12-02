@@ -1,0 +1,44 @@
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from app.api.routes.audit import router as audit_router
+from app.api.routes.dashboard import router as dashboard_router
+from app.api.routes.health import router as health_router
+from app.api.routes.incidents import router as incidents_router
+from app.api.routes.services import router as services_router
+from app.api.routes.system import router as system_router
+from app.config.settings import get_settings
+from app.core.exceptions import register_exception_handlers
+from app.core.middleware import configure_middleware
+from app.database.session import reset_engine
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    yield
+    reset_engine()
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    application = FastAPI(
+        title="OBSIDIAN AI Backend",
+        version="0.1.0",
+        docs_url="/api/docs" if settings.app_env != "production" else None,
+        redoc_url=None,
+        lifespan=lifespan,
+    )
+
+    configure_middleware(application, settings)
+    register_exception_handlers(application)
+
+    application.include_router(health_router, prefix="/api")
+    application.include_router(system_router, prefix="/api")
+    application.include_router(services_router, prefix="/api")
+    application.include_router(incidents_router, prefix="/api")
+    application.include_router(dashboard_router, prefix="/api")
+    application.include_router(audit_router, prefix="/api")
+
+    return application
+
+
+app = create_app()

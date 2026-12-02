@@ -2,41 +2,36 @@
 
 ## 1. Architectural Style
 
-OBSIDIAN AI is structured as a **modular monolith** using an npm workspace (`frontend/` and `backend/`) backed by a single standalone **PostgreSQL** database via **Prisma ORM**.
-
-This avoids premature microservice overhead while maintaining strict module boundaries so future engines (monitoring, AI investigation, policy gate, runbook execution, verification, audit) can evolve independently.
+OBSIDIAN AI is structured as a **modular monolith** with four clearly separated top-level directories—`frontend/`, `backend/`, `database/`, and `docs/`—backed by a dedicated standalone **PostgreSQL 18** database stored at `database/data/`.
 
 ## 2. Frontend Architecture (`frontend/`)
 
 - **Framework:** React 19 + TypeScript + Vite
 - **Styling:** Tailwind CSS v4 + centralized CSS design tokens (`src/styles/tokens.css`)
-- **Routing:** React Router v7 with seven top-level operational routes:
-  - `/` (`Overview`)
-  - `/incidents` (`Incidents`)
-  - `/investigation` (`AI Investigation`)
-  - `/runbooks` (`Runbooks & Recovery`)
-  - `/failure-simulator` (`Failure Simulator`)
-  - `/agent-control` (`Agent Control Center`)
-  - `/audit` (`Audit & Analytics`)
-- **API Integration:** Centralized `apiGet` client (`src/services/apiClient.ts`) with `AbortController` timeouts, structured error envelopes (`ApiClientError`), and live status polling (`useSystemStatus`).
+- **Routing:** React Router v7 with seven operational routes (`/`, `/incidents`, `/investigation`, `/runbooks`, `/failure-simulator`, `/agent-control`, `/audit`)
+- **API Integration:** Centralized `apiGet` client (`src/services/apiClient.ts`) with `AbortController` timeouts, structured error envelopes (`ApiClientError`), and live status polling (`useSystemStatus`)
 
 ## 3. Backend Architecture (`backend/`)
 
-- **Runtime:** Node.js + Express + TypeScript (strict mode)
-- **Separation of Concerns:** `src/app.ts` exports `createApp()` for testability and reuse; `src/server.ts` handles HTTP server binding and graceful `SIGINT`/`SIGTERM` shutdown.
-- **Security & Validation:** `helmet` security headers, configurable CORS (`FRONTEND_ORIGIN`), 1 MB JSON body limit, `x-powered-by` disabled, Zod environment & request validation, and sanitized error responses.
+- **Runtime & Framework:** Python 3.12 + FastAPI + Uvicorn
+- **Configuration:** Pydantic Settings (`app/config/settings.py`) loading `backend/.env` with strict validation of `DATABASE_URL` and zero secret leakage
+- **Middleware & Error Handling:** `CORSMiddleware` (`FRONTEND_ORIGIN`), `SecurityHeadersMiddleware`, `RequestLoggingMiddleware` (with `X-Request-ID` correlation), and centralized exception handlers (`app/core/exceptions.py`) returning standard `{ "success": false, "error": ... }` envelopes
+- **Operator Authorization:** Mutation endpoints require server-validated `X-Operator-Token` via `app/core/auth.py`
+- **Operational Services:** Atomic audit event recording with sensitive-key redaction (`app/services/audit_service.py`) and deterministic incident lifecycle transition enforcement (`app/services/incident_lifecycle.py`)
 - **Future Module Boundaries:**
-  - `src/integrations/ai/` — Provider-independent `AiProviderAdapter` interface.
-  - `src/integrations/target-system/` — `TargetSystemAdapter` interface for the future independent Demo IT Environment.
+  - `app/integrations/ai/contracts.py` — Provider-independent `AiProviderAdapter` protocol
+  - `app/integrations/target_system/contracts.py` — `TargetSystemAdapter` protocol for the future independent Demo IT Environment
 
 ## 4. PostgreSQL Database Architecture
 
-- **Engine:** Standalone PostgreSQL (`obsidian_ai` database).
-- **ORM:** Prisma Client (`src/database/prisma.ts`) with singleton lifecycle and graceful disconnect.
-- **Resilience:** If `DATABASE_URL` is unconfigured or PostgreSQL is unreachable, the backend process still boots and accurately reports `unconfigured` or `unhealthy` on `/api/ready` and `/api/v1/system/status`.
+- **Engine:** Standalone PostgreSQL 18 (`database/data/`, port `5433`, database `obsidian_ai`, role `obsidian_user`, backups in `database/backups/`)
+- **Isolation:** Runs independently of any host `C:` PostgreSQL instance on port `5432`; data directory lives outside the Git repository
+- **ORM & Migrations:** SQLAlchemy 2.0 + Psycopg 3 (`backend/app/database/session.py`) + Alembic (`database/alembic.ini` & `database/migrations/`)
+- **Lifecycle & Backups:** Configurable PowerShell scripts in `database/scripts/` (`start-postgres.ps1`, `stop-postgres.ps1`, `status-postgres.ps1`, `backup-postgres.ps1`)
+- **Resilience:** If `DATABASE_URL` is unconfigured or PostgreSQL is unreachable, FastAPI boots cleanly and reports `unconfigured` or `unhealthy` on `/api/ready` and `/api/v1/system/status`
 
 ## 5. Planned AI & Operational Safety Principles
 
-1. **AI Advisory Only:** Future AI integrations (Gemini / OpenAI) will produce structured investigation outputs (classification, probable root cause, confidence, recommended strategies).
-2. **Deterministic Safety Gate:** All authorization, blast-radius thresholds, and execution approvals are enforced deterministically in backend policy code—never delegated to LLM output.
-3. **Target Environment Isolation:** The future Demo IT Environment will run as a separate service with its own database. Failures in the target environment must never degrade OBSIDIAN AI's availability.
+1. **AI Advisory Only:** Future AI integrations (Gemini / OpenAI) will produce structured investigation outputs via Pydantic schemas.
+2. **Deterministic Safety Gate:** All authorization, blast-radius thresholds, and execution approvals are enforced deterministically in Python backend policies—never delegated to LLM output.
+3. **Target Environment Isolation:** The future Demo IT Environment will run as a separate service with its own database.
