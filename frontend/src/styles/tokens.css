@@ -1,0 +1,16 @@
+:root {
+  --background-primary: #09090b;
+  --background-secondary: #111318;
+  --background-card: #16191f;
+  --border-color: #272b35;
+
+  --accent-primary: #6366f1;
+  --accent-secondary: #22d3ee;
+
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+
+  --status-healthy: #22c55e;
+  --status-warning: #f59e0b;
+  --status-critical: #ef4444;
+}
