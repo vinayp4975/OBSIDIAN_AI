@@ -36,6 +36,67 @@ class Runbook(Base):
         default=True,
         server_default="true",
     )
+    supported_incident_categories: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default="[]",
+    )
+    supported_service_types: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default="[]",
+    )
+    required_capabilities: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default="[]",
+    )
+    required_evidence_types: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default="[]",
+    )
+    preconditions: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default="[]",
+    )
+    expected_outcome: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    verification_requirements: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default="[]",
+    )
+    rollback_available: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
+    rollback_metadata: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
+    estimated_duration_range: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
+    is_diagnostic_only: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -111,6 +172,21 @@ class RecoveryPlan(Base):
     __tablename__ = "recovery_plans"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    environment_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("target_environments.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    service_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("services.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     incident_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("incidents.id", ondelete="CASCADE"),
@@ -121,12 +197,19 @@ class RecoveryPlan(Base):
         ForeignKey("investigations.id", ondelete="SET NULL"),
         nullable=True,
     )
+    investigation_revision: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     runbook_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("runbooks.id", ondelete="SET NULL"),
         nullable=True,
     )
+    runbook_version: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     plan_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    content_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    context_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    rollback_status: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    duration_source: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
     status: Mapped[str] = mapped_column(
         String(40),
         nullable=False,
@@ -167,8 +250,16 @@ class RecoveryPlan(Base):
             "readiness_score IS NULL OR (readiness_score >= 0 AND readiness_score <= 100)",
             name="ck_recovery_plans_readiness_range",
         ),
+        UniqueConstraint("incident_id", "plan_revision", name="uq_recovery_plans_incident_revision"),
         Index("ix_recovery_plans_incident_id", "incident_id"),
+        Index("ix_recovery_plans_organization_id", "organization_id"),
         Index("ix_recovery_plans_status", "status"),
+        Index(
+            "uq_recovery_plans_active_incident",
+            "incident_id",
+            unique=True,
+            postgresql_where="is_active = true",
+        ),
     )
 
 

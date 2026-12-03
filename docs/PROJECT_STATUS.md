@@ -1,7 +1,15 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 4A — Customer-Centric Product Architecture, Hybrid Infrastructure Integration & Intelligent Notifications (Completed & Verified)
+**Current Stage:** Stage 5 — Intelligent Runbook Matching, Recovery Planning & What-If Recovery Simulator (Completed & Verified)
 **Last Updated:** 2026-12-03
+
+## Completed Tasks (Stage 5)
+
+- Applied Alembic migration `0007_runbook_intelligence_recovery_planning` extending `runbooks` with compatibility/capability/precondition/rollback/duration metadata and `recovery_plans` with organization/environment/service scoping, `content_hash`, `context_hash`, `is_active`, `uq_recovery_plans_incident_revision`, and `uq_recovery_plans_active_incident`.
+- Implemented the 5 predefined versioned runbook templates (`backend/app/recovery/library.py`) restricted to `ALLOWED_ACTION_KEYS`.
+- Implemented deterministic 100-point matching (`matching_engine.py`), Stage 4A capability validation (`capability_validator.py`, keeping Quick Connect strictly read-only), cycle-safe non-mutating What-If Simulator (`what_if_simulator.py`), conservative risk/precondition/rollback/duration evaluation (`risk_preconditions.py`), and versioned `RecoveryPlan` persistence + Stage 5 notification triggers (`planner.py`).
+- Built `RunbooksPoliciesPage` (`/admin/runbooks`) and `ClientRecoveryPage` + `WhatIfVisualizer` (`/client/recovery`), with zero infrastructure-mutating actions.
+- Verified `25/25` Pytest tests (including 12 controlled scenarios) and `8/8` Vitest tests passing.
 
 ## Completed Tasks (Stage 4A)
 
@@ -47,9 +55,9 @@
 ## Verified Functionality
 
 - `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`: All passing (0 errors, 0 warnings).
-- `npm run test`: **24/24** Pytest backend tests + **7/7** Vitest frontend tests passing.
+- `npm run test`: **25/25** Pytest backend tests + **8/8** Vitest frontend tests passing.
 
 ## Deliberately Deferred Features
 
-- Stage 5 Runbook Intelligence & What-If Recovery Simulator
-- Separate Demo IT Environment, runbook execution, safety policy enforcement, and full analytics (Stages 5–10)
+- Stage 6 AI Decision Engine, Mandatory Safety Gate & Client Approvals
+- Stages 7–10 Controlled Execution, Independent Verification, Demo IT Environment & Full Analytics

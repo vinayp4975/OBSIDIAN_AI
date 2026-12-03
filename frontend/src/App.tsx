@@ -7,22 +7,22 @@ import { ClientsPage } from './pages/Admin/ClientsPage';
 import {
   AgentControlWorkspacePage,
   InvestigationWorkspacePage,
-  RunbooksWorkspacePage,
 } from './pages/Admin/FutureModules';
 import { IncidentsPage } from './pages/Admin/IncidentsPage';
 import { InfrastructurePage } from './pages/Admin/InfrastructurePage';
 import { PlatformMonitoringPage } from './pages/Admin/PlatformMonitoringPage';
+import { RunbooksPoliciesPage } from './pages/Admin/RunbooksPoliciesPage';
 import { SettingsPage } from './pages/Admin/SettingsPage';
 import { ClientFailureSimulatorPage } from './pages/Client/ClientFailureSimulatorPage';
 import {
   ClientAgentControlPage,
   ClientApprovalsPage,
   ClientInvestigationPage,
-  ClientRecoveryPage,
 } from './pages/Client/ClientFutureModules';
 import { ClientIncidentsPage } from './pages/Client/ClientIncidentsPage';
 import { ClientInfrastructurePage } from './pages/Client/ClientInfrastructurePage';
 import { ClientOverviewPage } from './pages/Client/ClientOverviewPage';
+import { ClientRecoveryPage } from './pages/Client/ClientRecoveryPage';
 import { ClientReportsPage } from './pages/Client/ClientReportsPage';
 import { ClientSettingsPage } from './pages/Client/ClientSettingsPage';
 import { DevWorkspaceSelectPage } from './pages/Dev/DevWorkspaceSelectPage';
@@ -69,7 +69,7 @@ export function AppRoutes() {
         <Route path="infrastructure" element={<InfrastructurePage />} />
         <Route path="incidents" element={<IncidentsPage />} />
         <Route path="investigation" element={<InvestigationWorkspacePage />} />
-        <Route path="runbooks" element={<RunbooksWorkspacePage />} />
+        <Route path="runbooks" element={<RunbooksPoliciesPage />} />
         <Route path="agent-control" element={<AgentControlWorkspacePage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="settings" element={<SettingsPage />} />

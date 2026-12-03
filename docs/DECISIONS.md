@@ -56,3 +56,12 @@
   3. **Demo IT Environment Contract (Stage 9):** Stage 9's Demo IT Environment will expose `GET /manifest`, `GET /health`, `POST /recover/{action}` (restricted allowlisted actions), and push webhooks/logs/heartbeats to OBSIDIAN using an Advanced Connect `X-Obsidian-Integration-Key`.
   4. **Honest Notification Delivery:** In-app notifications are persisted with fingerprint deduplication (`notifications`); email delivery attempts log `unconfigured` in `notification_delivery_attempts` whenever `SMTP_HOST`/`SMTP_FROM_EMAIL` are absent.
 - **Rationale:** Establishes a realistic, secure SaaS onboarding boundary now and guarantees that Stage 9's Demo IT Environment integrates using the exact same customer-facing contract.
+
+## ADR-013: Deterministic Runbook Intelligence, Non-Mutating What-If Simulation & Stage 6–9 Contracts (Stage 5)
+- **Context:** Stage 5 introduces recovery planning without executing infrastructure changes, requiring deterministic safety boundaries, honest representation of unavailable capabilities/history, and immutable plan revisions for future approvals.
+- **Decision:**
+  1. **Predefined Action Identifiers Only:** `RunbookStep.action_key` is restricted to `ALLOWED_ACTION_KEYS`; arbitrary shell/DB/script commands are rejected.
+  2. **Deterministic Heuristic Matching & Capability Gate:** Matching uses a documented 100-point heuristic (Category 25 + Service Type 20 + Evidence 25 + Capability 20 + Verified History 10). Missing mandatory capabilities or Quick Connect read-only environments block execution eligibility regardless of numerical score.
+  3. **Non-Mutating What-If & Dry-Run:** Both `POST /api/v1/incidents/{id}/what-if` and dry-run previews perform zero infrastructure or incident-state mutations and never display predicted services as verified healthy.
+  4. **Stage 6–9 Integration Contracts:** Stage 6 binds client approvals to exact `(recovery_plan_id, plan_revision, content_hash)` and enforces `AgentPolicy`; Stage 7 executes only `ALLOWED_ACTION_KEYS` against validated Stage 4A capabilities; Stage 8 independently writes `VerificationResult` rows before resolving incidents; Stage 9 Demo IT Environment integrates via Advanced Connect capabilities.
+- **Rationale:** Preserves explainability, prevents LLM hallucination from authorizing actions, and guarantees clean stage separation.

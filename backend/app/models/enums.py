@@ -85,15 +85,20 @@ class RiskLevel(str, Enum):
     MEDIUM = "medium"
     HIGH = "high"
     CRITICAL = "critical"
+    UNKNOWN = "unknown"
 
 
 class RecoveryPlanStatus(str, Enum):
     DRAFT = "draft"
+    EVALUATED = "evaluated"
+    BLOCKED = "blocked"
+    READY_FOR_SAFETY_EVALUATION = "ready_for_safety_evaluation"
     PROPOSED = "proposed"
     APPROVED = "approved"
     REJECTED = "rejected"
     EXECUTED = "executed"
     CANCELLED = "cancelled"
+    SUPERSEDED = "superseded"
 
 
 class PolicyType(str, Enum):

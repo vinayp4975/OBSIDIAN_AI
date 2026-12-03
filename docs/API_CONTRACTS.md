@@ -95,3 +95,12 @@ All operational, client-management, and state-changing endpoints require an auth
 - `GET /api/v1/notifications`, `POST /api/v1/notifications/{notification_id}/read`, `POST /api/v1/notifications/read-all` — Persistent in-app notifications (`200`)
 - `GET /api/v1/notifications/preferences` & `PUT /api/v1/notifications/preferences` — Notification preferences + honest SMTP provider status (`200`)
 - `GET /api/v1/dev/mock-client/manifest` — Local development fixture manifest for Advanced Connect testing (disabled in production)
+
+## Stage 5 Runbook Intelligence, Recovery Planning & What-If Simulator
+- `GET /api/v1/runbooks`, `GET /api/v1/runbooks/{runbook_id}`, `GET /api/v1/runbooks/{runbook_key}/versions` — Approved runbook library & version history (`200`)
+- `PATCH /api/v1/runbooks/{runbook_id}/status` — Activate/deactivate approved runbook (`PROJECT_ADMIN` + `X-CSRF-Token`, `200`)
+- `GET /api/v1/recovery-plans` — Organization-scoped active recovery queue (`200`)
+- `GET /api/v1/incidents/{incident_id}/recovery-candidates` — Deterministic 100-point runbook matching & capability validation (`200`)
+- `POST /api/v1/incidents/{incident_id}/recovery-plans/evaluate` — Generate/save or reassess versioned recovery plan (`X-CSRF-Token`, `201` new revision / `200` unchanged context)
+- `GET /api/v1/incidents/{incident_id}/recovery-plan` & `/history` — Active recovery plan & revision history (`200`)
+- `POST /api/v1/incidents/{incident_id}/what-if` — Non-mutating What-If dependency analysis & dry-run preview (`X-CSRF-Token`, `200`)

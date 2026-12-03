@@ -8,13 +8,13 @@ OBSIDIAN AI is a modular monolith platform designed to detect infrastructure inc
 
 ## Current Status
 
-**Stage 4A — Customer-Centric Product Architecture, Hybrid Infrastructure Integration & Intelligent Notifications**
+**Stage 5 — Intelligent Runbook Matching, Recovery Planning & What-If Recovery Simulator**
 
 Implemented and verified:
-- Refined B2B SaaS workspace separation: 6-item `PROJECT_ADMIN` platform workspace (`Overview`, `Clients`, `Platform Monitoring`, `Runbooks & Policies`, `Analytics & Audit`, `Settings`) and 10-item `CLIENT_ADMIN` workspace including `Failure Simulator` (`/client/failure-simulator` with honest `"Sandbox environment not connected"` state)
-- Hybrid Infrastructure Integration (`/api/v1/connections/*`, `/api/v1/ingest/*`, `ConnectInfrastructureModal`): Quick Connect (website URL -> auto environment + HTTP monitoring), Advanced Connect (integration API URL + connection test + manifest service/dependency discovery + hashed `X-Obsidian-Integration-Key`), and inbound webhook/heartbeat/structured-log ingestion feeding Stage 3 incident detection & correlation
-- Persistent Notification Engine (`/api/v1/notifications/*`, `TopBar` bell + dropdown, `ClientSettingsPage` preferences): real-time in-app notifications, fingerprint deduplication, per-user/org preferences, and SMTP email delivery architecture (honestly reports `unconfigured` when SMTP is absent)
-- Stage 4 AI Investigation (`app/integrations/llm/`, `app/investigation/`) with `evidence_validator.py` downgrading unsupported hypotheses to `"unknown"` when all citations are invalid
+- 5 predefined versioned runbook templates (`app/recovery/library.py`) with structured `ALLOWED_ACTION_KEYS` (`web-app-availability-recovery`, `api-service-recovery`, `database-connectivity-recovery`, `background-worker-recovery`, `performance-degradation-assessment`)
+- Deterministic 100-point runbook matching (`matching_engine.py`), Stage 4A capability validation (`capability_validator.py`), non-mutating dependency-aware What-If Simulator (`what_if_simulator.py`), dry-run preview, precondition checks, conservative risk assessment, rollback readiness, and versioned `RecoveryPlan` persistence (`planner.py`)
+- Project Admin Runbook Library (`/admin/runbooks`) and Client Admin Runbooks & Recovery workspace (`/client/recovery`) with `@xyflow/react` Current vs. Predicted Scenario comparison
+- Stage 4A Hybrid Infrastructure Integration (`/api/v1/connections/*`, `/api/v1/ingest/*`) and Persistent Notification Engine (`/api/v1/notifications/*`)
 
 ## Technology Stack
 

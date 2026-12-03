@@ -752,4 +752,238 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
       expect(screen.getByText('INC-0101: Orders API unreachable')).toBeInTheDocument();
     });
   });
+
+  it('renders Stage 5 Client Admin Runbooks & Recovery workspace with What-If Simulator and blocked plan state', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'u-s5',
+                  email: 'client@alpha.local',
+                  display_name: 'Alpha Client',
+                  role: 'CLIENT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [{ id: 'org-1', org_key: 'alpha-corp', name: 'Alpha Corp', is_active: true }],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { csrf_token: 'csrf-s5' } }) };
+        }
+        if (url.includes('/v1/recovery-plans') && !url.includes('/history')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                items: [
+                  {
+                    incident_id: 'inc-s5',
+                    incident_number: 'INC-5010',
+                    title: 'Quick Connect Web Outage',
+                    category: 'availability',
+                    severity: 'high',
+                    priority_score: 80,
+                    priority_band: 'P1',
+                    service_id: 'svc-s5',
+                    service_name: 'Portal Web',
+                    service_type: 'application',
+                    investigation_status: 'completed',
+                    recovery_plan: {
+                      id: 'plan-s5',
+                      organization_id: 'org-1',
+                      environment_id: 'env-1',
+                      service_id: 'svc-s5',
+                      incident_id: 'inc-s5',
+                      investigation_id: null,
+                      investigation_revision: 1,
+                      runbook_id: 'rb-1',
+                      runbook_version: 1,
+                      plan_revision: 1,
+                      status: 'blocked',
+                      strategy_summary: 'Web Application Availability Recovery (v1) — Blocked by missing capability',
+                      estimated_duration_seconds: 75,
+                      risk_level: 'high',
+                      readiness_score: 70,
+                      estimated_impact: 'Action blocked by missing capability or diagnostic-only mode',
+                      rollback_available: true,
+                      rollback_status: 'available',
+                      duration_source: 'configured_estimate',
+                      content_hash: 'abcdef1234567890',
+                      is_active: true,
+                      plan_data: {
+                        selected_candidate: {
+                          runbook_id: 'rb-1',
+                          runbook_key: 'web-app-availability-recovery',
+                          runbook_name: 'Web Application Availability Recovery',
+                          runbook_version: 1,
+                          is_diagnostic_only: false,
+                          risk_level: 'medium',
+                          approval_required: true,
+                          rollback_available: true,
+                          match_score: 70,
+                          score_breakdown: {},
+                          match_explanation: 'Category fit: 25/25',
+                          supporting_evidence: ['E001'],
+                          required_capabilities: ['app_restart'],
+                          missing_capabilities: ['app_restart'],
+                          missing_evidence: [],
+                          eligible: false,
+                          ineligible_reasons: ['Missing required capability: app_restart'],
+                        },
+                        candidates: [],
+                        strategy_comparison: [
+                          {
+                            strategy_id: 'web-app-availability-recovery',
+                            runbook_id: 'rb-1',
+                            name: 'Web Application Availability Recovery',
+                            strategy_type: 'predefined_runbook',
+                            match_score: 70,
+                            eligible: false,
+                            risk_level: 'medium',
+                            required_capabilities: ['app_restart'],
+                            missing_capabilities: ['app_restart'],
+                            missing_evidence: [],
+                            expected_impact: 'Restore HTTP 2xx',
+                            estimated_duration_label: '30–120s (configured estimate)',
+                            rollback_available: true,
+                            approval_recommendation: 'Recommended',
+                            ineligible_reasons: ['Missing required capability: app_restart'],
+                          },
+                        ],
+                        what_if_simulation: {
+                          non_mutating: true,
+                          simulation_type: 'rule_based_dependency_analysis',
+                          origin_service: {
+                            id: 'svc-s5',
+                            name: 'Portal Web',
+                            service_type: 'application',
+                            health_status: 'unreachable',
+                            criticality: 'high',
+                          },
+                          current_infrastructure: {
+                            label: 'Current observations',
+                            nodes: [
+                              {
+                                id: 'svc-s5',
+                                service_key: 'portal-web',
+                                name: 'Portal Web',
+                                service_type: 'application',
+                                criticality: 'high',
+                                health_status: 'unreachable',
+                                impact_role: 'origin',
+                                hop: 0,
+                                visual_state: 'red_observed_unavailable',
+                              },
+                            ],
+                            edges: [],
+                          },
+                          predicted_scenario: {
+                            label: 'Predicted scenario (verification required)',
+                            nodes: [
+                              {
+                                id: 'svc-s5',
+                                service_key: 'portal-web',
+                                name: 'Portal Web',
+                                service_type: 'application',
+                                criticality: 'high',
+                                health_status: 'unreachable',
+                                impact_role: 'origin',
+                                hop: 0,
+                                visual_state: 'red_observed_unavailable',
+                                purple_outline: true,
+                              },
+                            ],
+                            edges: [],
+                          },
+                          upstream_dependencies: [],
+                          direct_dependents: [],
+                          indirect_dependents: [],
+                          potentially_affected_services: ['Portal Web'],
+                          temporary_disruption_risk: 'Blocked — required recovery capability is missing or environment is read-only.',
+                          expected_recovery_objectives: [],
+                          missing_capabilities: ['app_restart'],
+                          missing_information: [],
+                          verification_requirements: [],
+                          rollback_available: true,
+                        },
+                        dry_run_preview: {
+                          non_mutating: true,
+                          preview_disclaimer: 'Dry-run preview evaluates available data only.',
+                          proposed_objective: 'Restore web availability',
+                          target_environment: { name: 'Prod', environment_type: 'production', connection_mode: 'quick_connect' },
+                          target_service: { name: 'Portal Web', service_type: 'application' },
+                          selected_runbook: { name: 'Web Application Availability Recovery', version: 1, runbook_key: 'web-app-availability-recovery' },
+                          proposed_action_sequence: [
+                            { step_order: 1, title: 'Verify upstream dependencies', action_key: 'verify_upstream_dependencies', description: null, timeout_seconds: 30, approval_required: false },
+                          ],
+                          required_capabilities: [],
+                          preconditions: [{ key: 'required_capability', label: 'Required integration capability is validated', status: 'unsatisfied', mandatory: true }],
+                          potential_side_effects: 'None',
+                          expected_verification_checks: [],
+                          rollback: { status: 'available' },
+                          unresolved_risks: [],
+                        },
+                        duration_estimate: { label: '30–120s (configured estimate)' },
+                        historical_recovery: { verified_count: 0, failed_count: 0, message: 'No verified recovery history available.' },
+                      },
+                      created_at: new Date().toISOString(),
+                      updated_at: new Date().toISOString(),
+                    },
+                  },
+                ],
+                total: 1,
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ success: true, data: { items: [], total: 0 } }) };
+      }),
+    );
+
+    renderWithAuth(['/client/recovery']);
+    await waitFor(() => {
+      expect(screen.getByText('INC-5010')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Web Application Availability Recovery')).toBeInTheDocument();
+    expect(screen.getByText(/Plan Blocked from Future Execution/i)).toBeInTheDocument();
+    expect(screen.getByText('Current Infrastructure')).toBeInTheDocument();
+    expect(screen.getByText('Predicted Scenario')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Compare Strategies/i }));
+    expect(screen.getByText('Strategy Comparison')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Preview Recovery Plan/i }));
+    expect(screen.getByText('Non-Mutating Dry-Run Preview')).toBeInTheDocument();
+  });
 });

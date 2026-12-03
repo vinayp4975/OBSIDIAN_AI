@@ -12,6 +12,8 @@ from app.api.routes.investigations import router as investigations_router
 from app.api.routes.monitoring import router as monitoring_router
 from app.api.routes.notifications import router as notifications_router
 from app.api.routes.organizations import router as organizations_router
+from app.api.routes.recovery_plans import router as recovery_plans_router
+from app.api.routes.runbooks import router as runbooks_router
 from app.api.routes.services import router as services_router
 from app.api.routes.system import router as system_router
 from app.config.settings import get_settings
@@ -58,6 +60,8 @@ def create_app() -> FastAPI:
     application.include_router(connections_router, prefix="/api")
     application.include_router(ingest_router, prefix="/api")
     application.include_router(notifications_router, prefix="/api")
+    application.include_router(runbooks_router, prefix="/api")
+    application.include_router(recovery_plans_router, prefix="/api")
     application.include_router(dev_fixtures_router, prefix="/api")
 
     return application

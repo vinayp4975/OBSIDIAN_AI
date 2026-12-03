@@ -21,8 +21,8 @@
 6A. **STAGE 4A — CUSTOMER-CENTRIC PRODUCT ARCHITECTURE, HYBRID INFRASTRUCTURE INTEGRATION & INTELLIGENT NOTIFICATIONS** *(Status: COMPLETED)*
    - Refined 6-section Project Admin / 10-section Client Admin SaaS navigation (moving `Failure Simulator` to Client Admin), Quick Connect & Advanced Connect onboarding (`X-Obsidian-Integration-Key` + manifest discovery + inbound webhooks/heartbeats/logs), persistent in-app Notification Engine + preferences + SMTP status architecture, and `evidence_validator.py` unsupported-hypothesis downgrade fix.
 
-7. **STAGE 5 — RUNBOOK INTELLIGENCE & WHAT-IF RECOVERY SIMULATOR** *(Priority: P0 — Next)*
-   - Five predefined versioned recovery runbooks, incident-to-runbook mapping, strategy comparison, estimated duration, risk assessment, approval requirements, rollback availability, and non-mutating dry-run preview.
+7. **STAGE 5 — RUNBOOK INTELLIGENCE & WHAT-IF RECOVERY SIMULATOR** *(Status: COMPLETED)*
+   - Five predefined versioned recovery runbooks, deterministic 100-point incident-to-runbook matching, Stage 4A capability validation, strategy comparison, non-mutating `@xyflow/react` What-If Simulator, dry-run preview, preconditions, conservative risk assessment, rollback readiness, and versioned `RecoveryPlan` persistence.
 
 8. **STAGE 6 — AI DECISION ENGINE, SAFETY GATE & CLIENT APPROVALS** *(Priority: P0)*
    - Recovery readiness assessment, deterministic policy enforcement, Observe/Assisted/Autonomous modes, client recovery approvals bound to exact plan revision, rejection & expiry, human takeover, and automation pause.

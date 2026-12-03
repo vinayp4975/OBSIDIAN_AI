@@ -67,3 +67,7 @@ erDiagram
 24. **`notifications`** — Persistent in-app operational notifications (`organization_id`, `incident_id`, `category`, `severity`, `fingerprint`, `is_read`).
 25. **`notification_preferences`** — Per-user/organization channel and severity filters (`in_app_enabled`, `email_enabled`, `min_severity`, `uq_notification_pref_user_org`).
 26. **`notification_delivery_attempts`** — Delivery audit log (`channel`, `status` including `sent`/`unconfigured`/`failed`, `error_message`).
+
+### Stage 5 Extensions (`0007_runbook_intelligence_recovery_planning`)
+- **`runbooks`:** Extended with `supported_incident_categories`, `supported_service_types`, `required_capabilities`, `required_evidence_types`, `preconditions`, `expected_outcome`, `verification_requirements`, `rollback_available`, `rollback_metadata`, `estimated_duration_range`, `is_diagnostic_only`.
+- **`recovery_plans`:** Extended with `organization_id`, `environment_id`, `service_id`, `investigation_revision`, `runbook_version`, `content_hash`, `context_hash`, `rollback_status`, `duration_source`, `is_active`, `uq_recovery_plans_incident_revision`, and partial unique index `uq_recovery_plans_active_incident`.

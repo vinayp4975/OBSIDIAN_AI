@@ -366,4 +366,17 @@ async def run_investigation(
         message=f"Probable cause: {validated_output.primary_hypothesis.title} ({support_label.replace('_', ' ')}).",
         fingerprint=f"investigation_completed:{investigation.id}",
     )
+    try:
+        from app.recovery.planner import evaluate_and_persist_recovery_plan
+
+        evaluate_and_persist_recovery_plan(
+            db,
+            incident=incident,
+            actor_type="agent",
+            actor_id="recovery_planner",
+            emit_notifications=True,
+        )
+    except Exception:
+        # Automatic recovery planning must never break investigation persistence.
+        pass
     return investigation
