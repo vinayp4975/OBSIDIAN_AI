@@ -113,6 +113,15 @@ class ApprovalStatus(str, Enum):
     REJECTED = "rejected"
     EXPIRED = "expired"
     CANCELLED = "cancelled"
+    SUPERSEDED = "superseded"
+
+
+class SafetyDecisionType(str, Enum):
+    BLOCKED = "blocked"
+    OBSERVE_ONLY = "observe_only"
+    APPROVAL_REQUIRED = "approval_required"
+    AUTHORIZED_FOR_FUTURE_EXECUTION = "authorized_for_future_execution"
+    ESCALATION_REQUIRED = "escalation_required"
 
 
 class ExecutionStatus(str, Enum):

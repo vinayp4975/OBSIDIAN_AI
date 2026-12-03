@@ -24,8 +24,8 @@
 7. **STAGE 5 — RUNBOOK INTELLIGENCE & WHAT-IF RECOVERY SIMULATOR** *(Status: COMPLETED)*
    - Five predefined versioned recovery runbooks, deterministic 100-point incident-to-runbook matching, Stage 4A capability validation, strategy comparison, non-mutating `@xyflow/react` What-If Simulator, dry-run preview, preconditions, conservative risk assessment, rollback readiness, and versioned `RecoveryPlan` persistence.
 
-8. **STAGE 6 — AI DECISION ENGINE, SAFETY GATE & CLIENT APPROVALS** *(Priority: P0)*
-   - Recovery readiness assessment, deterministic policy enforcement, Observe/Assisted/Autonomous modes, client recovery approvals bound to exact plan revision, rejection & expiry, human takeover, and automation pause.
+8. **STAGE 6 — AI DECISION ENGINE, SAFETY GATE & CLIENT APPROVALS** *(Status: COMPLETED)*
+   - Centralized deterministic Safety Gate, 0–100 engineering readiness scoring, hierarchical global/organization/environment policies, persisted Observe/Assisted/Autonomous modes, immutable revision-bound client approvals with 15-minute UTC expiration, emergency automation pause, human takeover, and Stage 7 execution authorization contract.
 
 9. **STAGE 7 — SAFE RECOVERY EXECUTION & RESILIENCE** *(Priority: P0)*
    - Predefined authorized recovery actions, execution progress, step tracking, bounded retries, timeouts, idempotency, circuit breaker, one supported rollback scenario, and execution audit history.

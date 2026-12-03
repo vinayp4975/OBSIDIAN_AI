@@ -1,4 +1,5 @@
 import { apiGet, apiPatch, apiPost } from './apiClient';
+import type { SafetyDecisionItem } from './safetyService';
 
 export interface RunbookStepItem {
   id: string;
@@ -219,6 +220,7 @@ export interface RecoveryQueueRow {
   service_type: string | null;
   investigation_status: string;
   recovery_plan: RecoveryPlanItem | null;
+  safety_decision?: SafetyDecisionItem | null;
 }
 
 export async function listRunbooks(includeDisabled = true): Promise<{ items: RunbookItem[]; total: number }> {

@@ -25,6 +25,7 @@ import {
   runWhatIfSimulation,
   WhatIfSimulationResult,
 } from '../../services/recoveryService';
+import { evaluatePlanSafety, SafetyDecisionItem } from '../../services/safetyService';
 
 function toneForPlanStatus(status: string): 'healthy' | 'warning' | 'critical' | 'neutral' {
   if (status === 'ready_for_safety_evaluation' || status === 'evaluated') return 'healthy';
@@ -38,6 +39,7 @@ export function ClientRecoveryPage() {
   const [queue, setQueue] = useState<RecoveryQueueRow[]>([]);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [activePlan, setActivePlan] = useState<RecoveryPlanItem | null>(null);
+  const [safetyDecision, setSafetyDecision] = useState<SafetyDecisionItem | null>(null);
   const [history, setHistory] = useState<RecoveryPlanItem[]>([]);
   const [selectedRunbookId, setSelectedRunbookId] = useState<string | null>(null);
   const [whatIfOverride, setWhatIfOverride] = useState<{
@@ -91,6 +93,7 @@ export function ClientRecoveryPage() {
       return;
     }
     setActivePlan(selectedRow.recovery_plan);
+    setSafetyDecision(selectedRow.safety_decision ?? null);
     setSelectedRunbookId(selectedRow.recovery_plan?.runbook_id ?? null);
     void getRecoveryPlanHistory(selectedRow.incident_id)
       .then((res) => setHistory(res.items))
@@ -313,6 +316,42 @@ export function ClientRecoveryPage() {
                       {selectedCand?.ineligible_reasons?.join(' ') ||
                         'Mandatory preconditions or required integration capabilities are unsatisfied.'}
                     </div>
+                  </div>
+                )}
+
+                {safetyDecision && (
+                  <div className="mt-3 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-3 text-xs space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-semibold text-[#111827]">
+                        Safety Gate:{' '}
+                        <span className="capitalize">{safetyDecision.decision.replace(/_/g, ' ')}</span> ·{' '}
+                        <span className="capitalize">{safetyDecision.agent_mode} Mode</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <StatusBadge
+                          label={`Readiness ${safetyDecision.readiness_score}/100 (${safetyDecision.readiness_label})`}
+                          tone={safetyDecision.readiness_score >= 70 ? 'healthy' : 'warning'}
+                        />
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={async () => {
+                            if (!activePlan) return;
+                            setBusy(true);
+                            try {
+                              const res = await evaluatePlanSafety(activePlan.id);
+                              setSafetyDecision(res.safety_decision);
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                          className="rounded-lg border border-[#E5E7EB] bg-white px-2 py-1 text-[11px] font-medium text-[#111827] hover:bg-[#F1F5F9]"
+                        >
+                          Re-check Safety
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-[#475569]">{safetyDecision.decision_data?.explanation}</p>
                   </div>
                 )}
               </div>

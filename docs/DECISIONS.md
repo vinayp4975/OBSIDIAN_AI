@@ -65,3 +65,12 @@
   3. **Non-Mutating What-If & Dry-Run:** Both `POST /api/v1/incidents/{id}/what-if` and dry-run previews perform zero infrastructure or incident-state mutations and never display predicted services as verified healthy.
   4. **Stage 6–9 Integration Contracts:** Stage 6 binds client approvals to exact `(recovery_plan_id, plan_revision, content_hash)` and enforces `AgentPolicy`; Stage 7 executes only `ALLOWED_ACTION_KEYS` against validated Stage 4A capabilities; Stage 8 independently writes `VerificationResult` rows before resolving incidents; Stage 9 Demo IT Environment integrates via Advanced Connect capabilities.
 - **Rationale:** Preserves explainability, prevents LLM hallucination from authorizing actions, and guarantees clean stage separation.
+
+## ADR-014: Deterministic Safety Gate, Policy Precedence & Immutable Approval Binding (Stage 6)
+- **Context:** Stage 6 introduces the authorization boundary between recovery planning (Stage 5) and future execution (Stage 7). Neither AI confidence, readiness scores, nor human approval may bypass mandatory safety checks.
+- **Decision:**
+  1. **Fail-Closed Safety Gate:** Every `RecoveryPlan` passes through `evaluate_safety_gate` (`app/safety/safety_gate.py`). Any failed or unknown mandatory check results in `blocked` or `escalation_required`, regardless of readiness score or mode.
+  2. **Strict Policy Precedence:** Effective policies resolve in order: Mandatory System Hard-Blocks > Global Policy > Organization Policy > Environment Policy > Active Human Controls. Client preferences can tighten but never weaken global limits (`422 POLICY_WEAKENING_FORBIDDEN`).
+  3. **Immutable Approval Binding:** `Approval` rows bind to `(recovery_plan_id, plan_revision, plan_content_hash, policy_revision)` with `SELECT ... FOR UPDATE` concurrency safety and 15-minute UTC expiration. Plan or policy changes supersede prior approvals.
+  4. **Stage 7 Authorization Contract:** `check_stage7_execution_authorization(db, recovery_plan_id)` re-evaluates all mandatory checks, plan integrity, pause/takeover state, budgets, and valid approval server-side immediately before Stage 7 execution.
+- **Rationale:** Guarantees deterministic, auditable, non-bypassable operational safety.

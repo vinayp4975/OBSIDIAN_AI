@@ -137,6 +137,11 @@ class TargetEnvironment(Base):
         default=EnvironmentConnectionStatus.NOT_CONNECTED.value,
     )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    agent_mode: Mapped[str] = mapped_column(String(30), nullable=False, default="observe", server_default="observe")
+    human_takeover_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    human_takeover_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    human_takeover_by: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    human_takeover_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

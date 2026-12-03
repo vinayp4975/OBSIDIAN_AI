@@ -20,6 +20,7 @@ import { useAuth } from '../../context/AuthContext';
 import { usePolling } from '../../hooks/usePolling';
 import type { AppOutletContext } from '../../layouts/AppLayout';
 import { fetchTopology } from '../../services/operationsService';
+import { listApprovals, type ApprovalItem } from '../../services/safetyService';
 import { fetchDashboardSummary } from '../../services/systemService';
 import type { ServiceItem, TopologyData } from '../../types/operations';
 import type { DashboardSummaryData, IncidentSummaryItem } from '../../types/system';
@@ -66,6 +67,7 @@ export function ClientOverviewPage() {
 
   const [summary, setSummary] = useState<DashboardSummaryData | null>(null);
   const [topology, setTopology] = useState<TopologyData>({ services: [], dependencies: [] });
+  const [pendingApprovals, setPendingApprovals] = useState<ApprovalItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
@@ -81,12 +83,14 @@ export function ClientOverviewPage() {
         setLoading(true);
       }
       try {
-        const [sumData, topoData] = await Promise.all([
+        const [sumData, topoData, appData] = await Promise.all([
           fetchDashboardSummary(activeOrgId ?? undefined),
           fetchTopology(activeOrgId ?? undefined),
+          listApprovals(activeOrgId ?? undefined, 'pending').catch(() => ({ items: [], counts: {}, total: 0 })),
         ]);
         setSummary(sumData);
         setTopology(topoData);
+        setPendingApprovals(Array.isArray(appData?.items) ? appData.items : []);
         setLoadError(null);
       } catch (err) {
         setLoadError(err instanceof Error ? err.message : 'Failed to load organization overview');
@@ -247,11 +251,42 @@ export function ClientOverviewPage() {
                 </div>
                 <h2 className="text-sm font-semibold text-[#111827]">Pending Approval</h2>
               </div>
-              <StatusBadge label="0 Pending" tone="neutral" showDot={false} />
+              <StatusBadge
+                label={`${pendingApprovals.length} Pending`}
+                tone={pendingApprovals.length > 0 ? 'warning' : 'neutral'}
+                showDot={false}
+              />
             </div>
-            <div className="rounded-xl border border-dashed border-[#E5E7EB] bg-[#F7F7FB]/60 p-4 text-center text-xs text-[#64748B]">
-              No pending recovery approvals. Approval workflows activate in Stage 6.
-            </div>
+            {pendingApprovals.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#E5E7EB] bg-[#F7F7FB]/60 p-4 text-center text-xs text-[#64748B]">
+                No pending recovery approvals.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {pendingApprovals.slice(0, 3).map((app) => (
+                  <div
+                    key={app.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#FAFAFC] p-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold text-[#111827]">
+                        {app.approval_snapshot?.incident_number ?? 'Incident'} · {app.requested_action}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-[#64748B]">
+                        Risk: <span className="capitalize">{app.risk_level ?? 'medium'}</span> ·{' '}
+                        {app.approval_snapshot?.estimated_duration_label ?? 'Duration unknown'}
+                      </div>
+                    </div>
+                    <Link
+                      to="/client/approvals"
+                      className="shrink-0 rounded-lg bg-[#7C3AED] px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#6D28D9]"
+                    >
+                      Review
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Recent Incidents */}

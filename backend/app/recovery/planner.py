@@ -489,4 +489,19 @@ def evaluate_and_persist_recovery_plan(
                 fingerprint=f"plan_prepared:{incident.id}:{next_revision}",
             )
 
+    try:
+        from app.safety.approval_engine import invalidate_approvals_for_incident
+        from app.safety.safety_gate import evaluate_safety_gate
+
+        if next_revision > 1:
+            invalidate_approvals_for_incident(db, incident_id=incident.id, new_plan_revision=next_revision)
+        evaluate_safety_gate(
+            db,
+            recovery_plan=new_plan,
+            actor_type=actor_type,
+            actor_id=actor_id,
+        )
+    except Exception:
+        pass
+
     return new_plan, True

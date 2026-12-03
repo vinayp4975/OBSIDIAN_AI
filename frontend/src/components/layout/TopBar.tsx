@@ -10,6 +10,7 @@ import {
   markNotificationRead,
   type NotificationItem,
 } from '../../services/integrationService';
+import { getAgentControlStatus } from '../../services/safetyService';
 
 interface TopBarProps {
   onOpenMobileMenu: () => void;
@@ -25,13 +26,22 @@ export function TopBar({ onOpenMobileMenu, systemState }: TopBarProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [agentModeLabel, setAgentModeLabel] = useState<string>('Observe Mode');
 
   const loadNotifications = useCallback(async () => {
     if (!user) return;
     try {
-      const res = await listNotifications(user.role === 'CLIENT_ADMIN' ? activeOrgId ?? undefined : undefined);
+      const [res, agentRes] = await Promise.all([
+        listNotifications(user.role === 'CLIENT_ADMIN' ? activeOrgId ?? undefined : undefined),
+        getAgentControlStatus(user.role === 'CLIENT_ADMIN' ? activeOrgId ?? undefined : undefined).catch(() => null),
+      ]);
       setNotifications(res.items);
       setUnreadCount(res.unread_count);
+      if (agentRes?.effective_policy) {
+        const m = agentRes.effective_policy.agent_mode;
+        const cap = m.charAt(0).toUpperCase() + m.slice(1);
+        setAgentModeLabel(agentRes.effective_policy.is_paused ? `${cap} (Paused)` : `${cap} Mode`);
+      }
     } catch {
       // keep last known notifications
     }
@@ -93,14 +103,16 @@ export function TopBar({ onOpenMobileMenu, systemState }: TopBarProps) {
       </div>
 
       <div className="flex items-center gap-2.5 sm:gap-3">
-        {/* Read-only Agent Mode Pill (mode switching enabled in Stage 6) */}
-        <div
-          className="hidden items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111827] shadow-xs sm:inline-flex"
-          title="Agent mode control will be enabled in Stage 6"
+        {/* Persisted Agent Mode Pill */}
+        <button
+          type="button"
+          onClick={() => navigate(user?.role === 'PROJECT_ADMIN' ? '/admin/runbooks' : '/client/agent-control')}
+          className="hidden items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111827] shadow-xs transition hover:border-[#7C3AED]/40 sm:inline-flex"
+          title="Effective Agent Operating Mode"
         >
           <Sparkles className="h-3.5 w-3.5 text-[#7C3AED]" aria-hidden="true" />
-          <span>Observe Mode</span>
-        </div>
+          <span>{agentModeLabel}</span>
+        </button>
 
         {/* Live Connection Indicator */}
         <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111827] shadow-xs">

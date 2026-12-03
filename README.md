@@ -8,13 +8,13 @@ OBSIDIAN AI is a modular monolith platform designed to detect infrastructure inc
 
 ## Current Status
 
-**Stage 5 — Intelligent Runbook Matching, Recovery Planning & What-If Recovery Simulator**
+**Stage 6 — Safety-Aware AI Decision Engine, Operational Policies, Agent Control & Human Approvals**
 
 Implemented and verified:
-- 5 predefined versioned runbook templates (`app/recovery/library.py`) with structured `ALLOWED_ACTION_KEYS` (`web-app-availability-recovery`, `api-service-recovery`, `database-connectivity-recovery`, `background-worker-recovery`, `performance-degradation-assessment`)
-- Deterministic 100-point runbook matching (`matching_engine.py`), Stage 4A capability validation (`capability_validator.py`), non-mutating dependency-aware What-If Simulator (`what_if_simulator.py`), dry-run preview, precondition checks, conservative risk assessment, rollback readiness, and versioned `RecoveryPlan` persistence (`planner.py`)
-- Project Admin Runbook Library (`/admin/runbooks`) and Client Admin Runbooks & Recovery workspace (`/client/recovery`) with `@xyflow/react` Current vs. Predicted Scenario comparison
-- Stage 4A Hybrid Infrastructure Integration (`/api/v1/connections/*`, `/api/v1/ingest/*`) and Persistent Notification Engine (`/api/v1/notifications/*`)
+- Centralized deterministic Safety Gate (`app/safety/safety_gate.py`) enforcing fail-closed hard-block checks, 0–100 engineering readiness scoring (`readiness_engine.py`), and `SafetyDecision` persistence (`observe_only`, `approval_required`, `authorized_for_future_execution`, `blocked`, `escalation_required`)
+- Hierarchical Policy Engine (`app/safety/policy_engine.py`) with Project Admin global policies, stricter-only Client Admin organization/environment policies, persisted per-environment operating modes (`observe`, `assisted`, `autonomous`), emergency automation pause/resume, and human takeover/release
+- Immutable Human Approval Engine (`app/safety/approval_engine.py`) binding approvals to exact `(recovery_plan_id, plan_revision, content_hash, policy_revision)`, enforcing 15-minute UTC expiration, and providing the Stage 7 execution authorization contract (`check_stage7_execution_authorization`)
+- Full Project Admin (`/admin/runbooks`) and Client Admin (`/client/agent-control`, `/client/approvals`, `/client/recovery`, `/client/overview` Pending Approval panel, and `TopBar` persisted mode pill) integration without executing recovery actions
 
 ## Technology Stack
 

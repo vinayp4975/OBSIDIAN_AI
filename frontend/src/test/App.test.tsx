@@ -974,8 +974,8 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
     renderWithAuth(['/client/recovery']);
     await waitFor(() => {
       expect(screen.getByText('INC-5010')).toBeInTheDocument();
+      expect(screen.getByText('Web Application Availability Recovery')).toBeInTheDocument();
     });
-    expect(screen.getByText('Web Application Availability Recovery')).toBeInTheDocument();
     expect(screen.getByText(/Plan Blocked from Future Execution/i)).toBeInTheDocument();
     expect(screen.getByText('Current Infrastructure')).toBeInTheDocument();
     expect(screen.getByText('Predicted Scenario')).toBeInTheDocument();
@@ -985,5 +985,263 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Preview Recovery Plan/i }));
     expect(screen.getByText('Non-Mutating Dry-Run Preview')).toBeInTheDocument();
+  });
+
+  it('renders Stage 6 Client Admin Agent Control and Approvals Review workflow', async () => {
+    let decided = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'u-s6',
+                  email: 'client@alpha.local',
+                  display_name: 'Alpha Client',
+                  role: 'CLIENT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [{ id: 'org-1', org_key: 'alpha-corp', name: 'Alpha Corp', is_active: true }],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { csrf_token: 'csrf-s6' } }) };
+        }
+        if (url.includes('/v1/agent-control/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                environments: [
+                  {
+                    id: 'env-1',
+                    organization_id: 'org-1',
+                    name: 'Staging Env',
+                    environment_type: 'development',
+                    agent_mode: 'assisted',
+                    human_takeover_active: false,
+                    human_takeover_reason: null,
+                    human_takeover_by: null,
+                    human_takeover_at: null,
+                  },
+                ],
+                selected_environment_id: 'env-1',
+                effective_policy: {
+                  policy_revision: 1,
+                  global_policy_id: 'gp-1',
+                  global_policy_revision: 1,
+                  organization_policy_revision: null,
+                  environment_policy_revision: null,
+                  agent_mode: 'assisted',
+                  allowed_modes: ['observe', 'assisted', 'autonomous'],
+                  is_paused: false,
+                  pause_scope: null,
+                  pause_reason: null,
+                  human_takeover_active: false,
+                  human_takeover_reason: null,
+                  configuration: {
+                    allowed_action_categories: ['availability'],
+                    allowed_modes: ['observe', 'assisted', 'autonomous'],
+                    max_automation_risk: 'medium',
+                    require_approval_for_medium_and_above: true,
+                    min_evidence_count: 1,
+                    max_evidence_age_minutes: 60,
+                    allow_production_autonomous: false,
+                    require_rollback_for_autonomous: false,
+                    approval_expiry_minutes: 15,
+                    max_authorizations_per_incident: 3,
+                    max_concurrent_recoveries_per_env: 1,
+                    cooldown_seconds: 120,
+                  },
+                },
+                recent_decisions: [
+                  {
+                    id: 'dec-1',
+                    organization_id: 'org-1',
+                    environment_id: 'env-1',
+                    incident_id: 'inc-1',
+                    recovery_plan_id: 'plan-1',
+                    plan_revision: 1,
+                    plan_content_hash: 'abc',
+                    policy_revision: 1,
+                    agent_mode: 'assisted',
+                    decision: 'approval_required',
+                    readiness_score: 85,
+                    readiness_label: 'Conditional readiness',
+                    risk_level: 'medium',
+                    approval_required: true,
+                    is_active: true,
+                    valid_until: new Date(Date.now() + 600000).toISOString(),
+                    decision_data: {
+                      explanation: 'Assisted mode requires Client Admin approval.',
+                      passed_checks: [{ code: 'ORG_OWNERSHIP_VALID', message: 'Organization ownership verified.' }],
+                      failed_checks: [],
+                      unknown_checks: [],
+                      blocking_reasons: [],
+                    },
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString(),
+                  },
+                ],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/approvals/app-1/decide') && init?.method === 'POST') {
+          decided = true;
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                approval: {
+                  id: 'app-1',
+                  status: 'approved',
+                  plan_revision: 1,
+                  requested_action: 'Web Application Availability Recovery',
+                },
+                safety_decision: {
+                  id: 'dec-2',
+                  decision: 'authorized_for_future_execution',
+                },
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/approvals/app-1')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                approval: {
+                  id: 'app-1',
+                  organization_id: 'org-1',
+                  environment_id: 'env-1',
+                  service_id: 'svc-1',
+                  incident_id: 'inc-1',
+                  recovery_plan_id: 'plan-1',
+                  plan_revision: 1,
+                  plan_content_hash: 'abcdef1234567890',
+                  policy_revision: 1,
+                  requested_action: 'Web Application Availability Recovery',
+                  risk_level: 'medium',
+                  readiness_score: 85,
+                  status: 'pending',
+                  requested_by: 'safety_gate',
+                  decided_by: null,
+                  decision_reason: null,
+                  requested_at: new Date().toISOString(),
+                  decided_at: null,
+                  expires_at: new Date(Date.now() + 600000).toISOString(),
+                  approval_snapshot: {
+                    incident_number: 'INC-6010',
+                    service_name: 'Portal Web',
+                    rollback_status: 'available',
+                    what_if_disruption: 'Brief restart interruption',
+                  },
+                },
+                plan_data: {},
+                safety_decision: {
+                  id: 'dec-1',
+                  decision_data: {
+                    mandatory_checks: [{ code: 'ORG_OWNERSHIP_VALID', message: 'Organization ownership verified.' }],
+                  },
+                },
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/approvals')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                items: decided
+                  ? []
+                  : [
+                      {
+                        id: 'app-1',
+                        organization_id: 'org-1',
+                        environment_id: 'env-1',
+                        service_id: 'svc-1',
+                        incident_id: 'inc-1',
+                        recovery_plan_id: 'plan-1',
+                        plan_revision: 1,
+                        plan_content_hash: 'abcdef1234567890',
+                        policy_revision: 1,
+                        requested_action: 'Web Application Availability Recovery',
+                        risk_level: 'medium',
+                        readiness_score: 85,
+                        status: 'pending',
+                        requested_by: 'safety_gate',
+                        decided_by: null,
+                        decision_reason: null,
+                        requested_at: new Date().toISOString(),
+                        decided_at: null,
+                        expires_at: new Date(Date.now() + 600000).toISOString(),
+                        approval_snapshot: {
+                          incident_number: 'INC-6010',
+                          service_name: 'Portal Web',
+                        },
+                      },
+                    ],
+                counts: { pending: decided ? 0 : 1, approved: decided ? 1 : 0, rejected: 0, expired: 0, superseded: 0 },
+                total: decided ? 0 : 1,
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ success: true, data: { items: [], total: 0 } }) };
+      }),
+    );
+
+    renderWithAuth(['/client/approvals']);
+    await waitFor(() => {
+      expect(screen.getByText(/INC-6010/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+    await waitFor(() => {
+      expect(screen.getByText(/Immutable Approval Review/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Approve Recovery Plan/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/No approval requests in "pending"/i)).toBeInTheDocument();
+    });
   });
 });

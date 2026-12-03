@@ -23,7 +23,7 @@ def list_runbooks(
 ):
     rows = ensure_default_runbooks(db)
     db.commit()
-    if not include_disabled or not current_user.is_project_admin:
+    if not include_disabled or not current_user.is_project_admin():
         rows = [r for r in rows if r.is_enabled]
     return success_response(
         {
@@ -42,7 +42,7 @@ def get_runbook(
     ensure_default_runbooks(db)
     db.commit()
     rb = db.get(Runbook, runbook_id)
-    if rb is None or (not rb.is_enabled and not current_user.is_project_admin):
+    if rb is None or (not rb.is_enabled and not current_user.is_project_admin()):
         raise AppError("Runbook not found", status_code=404, code="NOT_FOUND")
     return success_response(RunbookResponse.model_validate(rb).model_dump(mode="json"))
 
@@ -56,7 +56,7 @@ def get_runbook_versions(
     ensure_default_runbooks(db)
     db.commit()
     stmt = select(Runbook).where(Runbook.runbook_key == runbook_key).order_by(desc(Runbook.version))
-    if not current_user.is_project_admin:
+    if not current_user.is_project_admin():
         stmt = stmt.where(Runbook.is_enabled.is_(True))
     rows = list(db.scalars(stmt).all())
     if not rows:

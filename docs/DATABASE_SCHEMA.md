@@ -71,3 +71,9 @@ erDiagram
 ### Stage 5 Extensions (`0007_runbook_intelligence_recovery_planning`)
 - **`runbooks`:** Extended with `supported_incident_categories`, `supported_service_types`, `required_capabilities`, `required_evidence_types`, `preconditions`, `expected_outcome`, `verification_requirements`, `rollback_available`, `rollback_metadata`, `estimated_duration_range`, `is_diagnostic_only`.
 - **`recovery_plans`:** Extended with `organization_id`, `environment_id`, `service_id`, `investigation_revision`, `runbook_version`, `content_hash`, `context_hash`, `rollback_status`, `duration_source`, `is_active`, `uq_recovery_plans_incident_revision`, and partial unique index `uq_recovery_plans_active_incident`.
+
+### Stage 6 Additions & Extensions (`0008_safety_gate_and_approvals`)
+27. **`safety_decisions`** — Persisted Safety Gate authorization decisions (`decision`, `readiness_score`, `readiness_label`, `plan_revision`, `plan_content_hash`, `policy_revision`, `agent_mode`, `valid_until`, `uq_safety_decisions_active_plan`).
+- **`agent_policies`:** Extended with `scope` (`global`/`organization`/`environment`), `organization_id`, `environment_id`, `policy_revision`, `is_paused`, `pause_reason`, `paused_by`, `paused_at`.
+- **`approvals`:** Extended with `organization_id`, `environment_id`, `service_id`, `plan_content_hash`, `policy_revision`, `requested_action`, `risk_level`, `readiness_score`, `approval_snapshot`, and `uq_approvals_pending_plan_revision`.
+- **`target_environments`:** Extended with `agent_mode`, `human_takeover_active`, `human_takeover_reason`, `human_takeover_by`, `human_takeover_at`.

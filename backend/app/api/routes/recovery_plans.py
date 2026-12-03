@@ -11,8 +11,9 @@ from app.models.auth import TargetEnvironment
 from app.models.enums import IncidentStatus
 from app.models.incident import Evidence, Incident
 from app.models.investigation import Investigation
-from app.models.recovery import RecoveryPlan, Runbook
+from app.models.recovery import RecoveryPlan, Runbook, SafetyDecision
 from app.models.service import Service
+from app.schemas.safety import SafetyDecisionResponse
 from app.recovery.capability_validator import validate_environment_capabilities
 from app.recovery.library import ensure_default_runbooks
 from app.recovery.matching_engine import match_runbooks_for_incident
@@ -74,6 +75,15 @@ def list_recovery_queue(
             .where(RecoveryPlan.incident_id == inc.id, RecoveryPlan.is_active.is_(True))
             .limit(1)
         )
+        decision = (
+            db.scalar(
+                select(SafetyDecision)
+                .where(SafetyDecision.recovery_plan_id == plan.id, SafetyDecision.is_active.is_(True))
+                .limit(1)
+            )
+            if plan
+            else None
+        )
         items.append(
             {
                 "incident_id": str(inc.id),
@@ -88,6 +98,7 @@ def list_recovery_queue(
                 "service_type": svc.service_type if svc else None,
                 "investigation_status": inv.investigation_status if inv else "not_started",
                 "recovery_plan": RecoveryPlanResponse.model_validate(plan).model_dump(mode="json") if plan else None,
+                "safety_decision": SafetyDecisionResponse.model_validate(decision).model_dump(mode="json") if decision else None,
             }
         )
 
@@ -167,9 +178,19 @@ def get_active_recovery_plan(
         .where(RecoveryPlan.incident_id == incident.id, RecoveryPlan.is_active.is_(True))
         .limit(1)
     )
+    decision = (
+        db.scalar(
+            select(SafetyDecision)
+            .where(SafetyDecision.recovery_plan_id == plan.id, SafetyDecision.is_active.is_(True))
+            .limit(1)
+        )
+        if plan
+        else None
+    )
     return success_response(
         {
             "recovery_plan": RecoveryPlanResponse.model_validate(plan).model_dump(mode="json") if plan else None,
+            "safety_decision": SafetyDecisionResponse.model_validate(decision).model_dump(mode="json") if decision else None,
         }
     )
 

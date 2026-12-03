@@ -1,7 +1,15 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 5 — Intelligent Runbook Matching, Recovery Planning & What-If Recovery Simulator (Completed & Verified)
+**Current Stage:** Stage 6 — Safety-Aware AI Decision Engine, Operational Policies, Agent Control & Human Approvals (Completed & Verified)
 **Last Updated:** 2026-12-03
+
+## Completed Tasks (Stage 6)
+
+- Applied Alembic migration `0008_safety_gate_and_approvals` adding `safety_decisions` and extending `agent_policies` (`scope`, `policy_revision`, `is_paused`), `approvals` (`plan_content_hash`, `policy_revision`, `approval_snapshot`, `uq_approvals_pending_plan_revision`), and `target_environments` (`agent_mode`, `human_takeover_*`).
+- Implemented centralized deterministic Safety Gate (`safety_gate.py`), 0–100 engineering readiness scoring (`readiness_engine.py`), hierarchical Policy Engine (`policy_engine.py`), immutable Approval Engine + Stage 7 authorization contract (`approval_engine.py`), and automatic approval expiry cleanup in `InvestigationScheduler`.
+- Built Project Admin Global Safety Policy & Pause controls (`RunbooksPoliciesPage.tsx`), Client Admin `ClientAgentControlPage.tsx`, `ClientApprovalsPage.tsx` (with immutable Review Dialog), live `ClientOverviewPage.tsx` Pending Approval panel, `ClientRecoveryPage.tsx` Safety Gate banner, and `TopBar` persisted operating mode pill.
+- Fixed `current_user.is_project_admin()` method-call bug across `runbooks.py`, `safety.py`, and `approval_engine.py`.
+- Verified `26/26` Pytest tests and `9/9` Vitest tests passing.
 
 ## Completed Tasks (Stage 5)
 
@@ -55,9 +63,9 @@
 ## Verified Functionality
 
 - `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`: All passing (0 errors, 0 warnings).
-- `npm run test`: **25/25** Pytest backend tests + **8/8** Vitest frontend tests passing.
+- `npm run test`: **26/26** Pytest backend tests + **9/9** Vitest frontend tests passing.
 
 ## Deliberately Deferred Features
 
-- Stage 6 AI Decision Engine, Mandatory Safety Gate & Client Approvals
-- Stages 7–10 Controlled Execution, Independent Verification, Demo IT Environment & Full Analytics
+- Stage 7 Controlled Recovery Execution & Resilience
+- Stages 8–10 Independent Verification, Demo IT Environment & Full Analytics

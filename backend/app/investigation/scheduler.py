@@ -145,6 +145,11 @@ class InvestigationScheduler:
                 db = factory()
 
             try:
+                from app.safety.approval_engine import expire_outdated_approvals
+
+                if expire_outdated_approvals(db) > 0:
+                    db.commit()
+
                 # 1. Auto-queue active monitoring incidents without any investigation yet
                 queued_count = 0
                 if settings.investigation_enabled:

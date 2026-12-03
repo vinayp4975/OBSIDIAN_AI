@@ -14,11 +14,9 @@ import { PlatformMonitoringPage } from './pages/Admin/PlatformMonitoringPage';
 import { RunbooksPoliciesPage } from './pages/Admin/RunbooksPoliciesPage';
 import { SettingsPage } from './pages/Admin/SettingsPage';
 import { ClientFailureSimulatorPage } from './pages/Client/ClientFailureSimulatorPage';
-import {
-  ClientAgentControlPage,
-  ClientApprovalsPage,
-  ClientInvestigationPage,
-} from './pages/Client/ClientFutureModules';
+import { ClientAgentControlPage } from './pages/Client/ClientAgentControlPage';
+import { ClientApprovalsPage } from './pages/Client/ClientApprovalsPage';
+import { ClientInvestigationPage } from './pages/Client/ClientFutureModules';
 import { ClientIncidentsPage } from './pages/Client/ClientIncidentsPage';
 import { ClientInfrastructurePage } from './pages/Client/ClientInfrastructurePage';
 import { ClientOverviewPage } from './pages/Client/ClientOverviewPage';

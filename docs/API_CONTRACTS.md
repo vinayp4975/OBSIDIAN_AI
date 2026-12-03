@@ -104,3 +104,13 @@ All operational, client-management, and state-changing endpoints require an auth
 - `POST /api/v1/incidents/{incident_id}/recovery-plans/evaluate` — Generate/save or reassess versioned recovery plan (`X-CSRF-Token`, `201` new revision / `200` unchanged context)
 - `GET /api/v1/incidents/{incident_id}/recovery-plan` & `/history` — Active recovery plan & revision history (`200`)
 - `POST /api/v1/incidents/{incident_id}/what-if` — Non-mutating What-If dependency analysis & dry-run preview (`X-CSRF-Token`, `200`)
+
+## Stage 6 Safety Gate, Policies, Agent Control & Approvals
+- `GET /api/v1/policies/global` & `PUT /api/v1/policies/global` — Global safety policy retrieval & update (`PROJECT_ADMIN` + `X-CSRF-Token`, `200`)
+- `GET /api/v1/policies/effective` & `PUT /api/v1/policies/organization` — Effective policy resolution & stricter-only org policy updates (`422` if weaker than global)
+- `GET /api/v1/agent-control/status` & `POST /api/v1/agent-control/mode` — Persisted environment operating mode (`observe`/`assisted`/`autonomous`)
+- `POST /api/v1/agent-control/pause` & `/resume` — Global (`PROJECT_ADMIN`) or organization/environment automation pause/resume (`X-CSRF-Token`)
+- `POST /api/v1/agent-control/takeover` & `/release` — Environment-level human takeover activation & release (`X-CSRF-Token`)
+- `POST /api/v1/recovery-plans/{plan_id}/safety-evaluate`, `GET .../safety-decision`, `GET .../execution-authorization` — Safety Gate evaluation & Stage 7 authorization contract
+- `GET /api/v1/approvals`, `GET /api/v1/approvals/{approval_id}`, `POST /api/v1/approvals/{approval_id}/decide` — Approval queue, snapshot review, and transactional approve/reject (`CLIENT_ADMIN` only, `X-CSRF-Token`)
+- `GET /api/v1/safety/activity` — Platform-wide safety evaluation metrics (`PROJECT_ADMIN`)

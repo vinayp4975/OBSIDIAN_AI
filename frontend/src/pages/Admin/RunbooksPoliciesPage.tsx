@@ -1,24 +1,49 @@
 import { useEffect, useState } from 'react';
-import { BookOpenCheck, CheckCircle2, Lock, ShieldCheck, ToggleLeft, ToggleRight } from 'lucide-react';
+import { BookOpenCheck, CheckCircle2, PauseCircle, PlayCircle, ShieldCheck, ToggleLeft, ToggleRight } from 'lucide-react';
 import { PageShell } from '../../components/common/PageShell';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { listRunbooks, RunbookItem, updateRunbookStatus } from '../../services/recoveryService';
+import {
+  getGlobalPolicy,
+  getSafetyActivity,
+  GlobalPolicyResponse,
+  pauseAutomation,
+  resumeAutomation,
+  updateGlobalPolicy,
+} from '../../services/safetyService';
 
 export function RunbooksPoliciesPage() {
   const [runbooks, setRunbooks] = useState<RunbookItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [globalPolicy, setGlobalPolicy] = useState<GlobalPolicyResponse | null>(null);
+  const [activity, setActivity] = useState<{
+    total_evaluations: number;
+    blocked_count: number;
+    approval_required_count: number;
+    authorized_count: number;
+    global_policy_revision: number;
+    global_is_paused: boolean;
+  } | null>(null);
+  const [pauseReason, setPauseReason] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [policyBusy, setPolicyBusy] = useState(false);
 
   async function load() {
     setLoading(true);
     setError(null);
     try {
-      const res = await listRunbooks(true);
-      setRunbooks(res.items);
-      if (res.items.length > 0 && !selectedId) {
-        setSelectedId(res.items[0].id);
+      const [rbRes, polRes, actRes] = await Promise.all([
+        listRunbooks(true),
+        getGlobalPolicy(),
+        getSafetyActivity().catch(() => null),
+      ]);
+      setRunbooks(rbRes.items);
+      setGlobalPolicy(polRes);
+      if (actRes) setActivity(actRes);
+      if (rbRes.items.length > 0 && !selectedId) {
+        setSelectedId(rbRes.items[0].id);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load runbook library');
@@ -112,17 +137,130 @@ export function RunbooksPoliciesPage() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-[#E5E7EB]/80 bg-[#FFFFFF] p-4 shadow-xs">
+          <div className="rounded-2xl border border-[#E5E7EB]/80 bg-[#FFFFFF] p-4 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#111827]">
-                <ShieldCheck className="h-4 w-4 text-[#7C3AED]" /> Global Safety Policy Gate
+                <ShieldCheck className="h-4 w-4 text-[#7C3AED]" /> Global Safety Policy (Rev{' '}
+                {globalPolicy?.policy_revision ?? 1})
               </div>
-              <StatusBadge label="Observe Mode Active" tone="healthy" />
+              <StatusBadge
+                label={globalPolicy?.is_paused ? 'Global Pause Active' : 'Enforced'}
+                tone={globalPolicy?.is_paused ? 'critical' : 'healthy'}
+              />
             </div>
-            <p className="mt-2 text-xs text-[#64748B]">
-              <Lock className="mr-1 inline h-3.5 w-3.5 text-[#64748B]" />
-              Global safety policy editing and automated execution gates are scheduled for Stage 6. Arbitrary command creation via UI is permanently disabled.
-            </p>
+
+            {globalPolicy && (
+              <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[#64748B]">Max Automation Risk</span>
+                  <select
+                    aria-label="Max automation risk"
+                    value={globalPolicy.configuration.max_automation_risk}
+                    disabled={policyBusy}
+                    onChange={async (e) => {
+                      setPolicyBusy(true);
+                      try {
+                        const updated = await updateGlobalPolicy({ max_automation_risk: e.target.value });
+                        setGlobalPolicy((prev) => (prev ? { ...prev, ...updated } : updated));
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Failed to update policy');
+                      } finally {
+                        setPolicyBusy(false);
+                      }
+                    }}
+                    className="w-full rounded-lg border border-[#E5E7EB] px-2 py-1.5 text-xs"
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </label>
+                <div className="rounded-lg bg-[#F8FAFC] p-2">
+                  <div className="text-[11px] text-[#64748B]">Approval Expiry</div>
+                  <div className="font-semibold text-[#111827]">
+                    {globalPolicy.configuration.approval_expiry_minutes} min
+                  </div>
+                </div>
+                <div className="rounded-lg bg-[#F8FAFC] p-2">
+                  <div className="text-[11px] text-[#64748B]">Incident Budget</div>
+                  <div className="font-semibold text-[#111827]">
+                    {globalPolicy.configuration.max_authorizations_per_incident} / incident
+                  </div>
+                </div>
+                <div className="rounded-lg bg-[#F8FAFC] p-2">
+                  <div className="text-[11px] text-[#64748B]">Concurrent Limit</div>
+                  <div className="font-semibold text-[#111827]">
+                    {globalPolicy.configuration.max_concurrent_recoveries_per_env} / env
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activity && (
+              <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+                <div className="rounded-lg bg-[#F8FAFC] p-2">
+                  <div className="text-[#64748B]">Evaluated</div>
+                  <div className="font-semibold text-[#111827]">{activity.total_evaluations}</div>
+                </div>
+                <div className="rounded-lg bg-[#FEF2F2] p-2">
+                  <div className="text-[#991B1B]">Blocked</div>
+                  <div className="font-semibold text-[#991B1B]">{activity.blocked_count}</div>
+                </div>
+                <div className="rounded-lg bg-[#FFFBEB] p-2">
+                  <div className="text-[#92400E]">Approval Req</div>
+                  <div className="font-semibold text-[#92400E]">{activity.approval_required_count}</div>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2 border-t border-[#E5E7EB] pt-2">
+              <input
+                type="text"
+                value={pauseReason}
+                onChange={(e) => setPauseReason(e.target.value)}
+                placeholder="Reason for global platform pause..."
+                className="w-full rounded-lg border border-[#E5E7EB] px-2.5 py-1.5 text-xs"
+              />
+              {globalPolicy?.is_paused ? (
+                <button
+                  type="button"
+                  disabled={policyBusy}
+                  onClick={async () => {
+                    setPolicyBusy(true);
+                    try {
+                      await resumeAutomation({ scope: 'global' });
+                      await load();
+                    } finally {
+                      setPolicyBusy(false);
+                    }
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-3 py-2 text-xs font-medium text-white hover:bg-[#059669]"
+                >
+                  <PlayCircle className="h-3.5 w-3.5" /> Resume Global Automation
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={policyBusy}
+                  onClick={async () => {
+                    setPolicyBusy(true);
+                    try {
+                      await pauseAutomation({
+                        scope: 'global',
+                        reason: pauseReason.trim() || 'Platform-wide emergency stop by Project Admin',
+                      });
+                      setPauseReason('');
+                      await load();
+                    } finally {
+                      setPolicyBusy(false);
+                    }
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#EF4444] px-3 py-2 text-xs font-medium text-white hover:bg-[#DC2626]"
+                >
+                  <PauseCircle className="h-3.5 w-3.5" /> Pause Global Automation
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

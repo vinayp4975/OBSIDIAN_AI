@@ -23,7 +23,7 @@ from app.models.monitoring import (
     MonitoringConfiguration,
     ServiceLog,
 )
-from app.models.recovery import AgentPolicy, Approval, RecoveryPlan, Runbook, RunbookStep
+from app.models.recovery import AgentPolicy, Approval, RecoveryPlan, Runbook, RunbookStep, SafetyDecision
 from app.models.service import Service, ServiceDependency
 from app.models.system_metadata import SystemMetadata
 
