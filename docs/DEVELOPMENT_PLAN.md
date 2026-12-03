@@ -15,8 +15,11 @@
 5. **STAGE 3 — MONITORING, INCIDENT DETECTION & INTELLIGENT PRIORITIZATION** *(Status: COMPLETED)*
    - Background monitoring scheduler, HTTP/DB/worker collectors, SSRF allowlist, false-positive prevention, deduplication, dependency-aware correlation, explainable severity & 0–100 priority scoring, telemetry ingestion, and live 5s dashboard sync.
 
-6. **STAGE 4 — LLM INTEGRATION, AI INVESTIGATION & BLAST RADIUS** *(Status: COMPLETED — Code & Mocked Eval Verified; Live LLM Key Pending)*
+6. **STAGE 4 — LLM INTEGRATION, AI INVESTIGATION & BLAST RADIUS** *(Status: COMPLETED)*
    - Provider-independent Gemini/OpenAI structured JSON layer, persistent investigation scheduler, `E###` evidence citation validation, deterministic evidence-support scoring, historical incident memory, cycle-safe `@xyflow/react` Blast Radius UI, and advisory recovery recommendations.
+
+6A. **STAGE 4A — CUSTOMER-CENTRIC PRODUCT ARCHITECTURE, HYBRID INFRASTRUCTURE INTEGRATION & INTELLIGENT NOTIFICATIONS** *(Status: COMPLETED)*
+   - Refined 6-section Project Admin / 10-section Client Admin SaaS navigation (moving `Failure Simulator` to Client Admin), Quick Connect & Advanced Connect onboarding (`X-Obsidian-Integration-Key` + manifest discovery + inbound webhooks/heartbeats/logs), persistent in-app Notification Engine + preferences + SMTP status architecture, and `evidence_validator.py` unsupported-hypothesis downgrade fix.
 
 7. **STAGE 5 — RUNBOOK INTELLIGENCE & WHAT-IF RECOVERY SIMULATOR** *(Priority: P0 — Next)*
    - Five predefined versioned recovery runbooks, incident-to-runbook mapping, strategy comparison, estimated duration, risk assessment, approval requirements, rollback availability, and non-mutating dry-run preview.

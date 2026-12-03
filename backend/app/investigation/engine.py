@@ -15,6 +15,7 @@ from app.models.incident import Incident, IncidentEvent
 from app.models.investigation import Investigation
 from app.services.audit_service import record_audit_event
 from app.services.blast_radius import calculate_blast_radius
+from app.services.notification_service import emit_notification
 
 ACTIVE_INVESTIGATION_STATUSES = {
     InvestigationStatus.PENDING.value,
@@ -255,6 +256,17 @@ async def run_investigation(
             outcome=AuditOutcome.FAILURE.value,
             event_data={"error_category": exc.category},
         )
+        emit_notification(
+            db,
+            organization_id=incident.organization_id,
+            incident_id=incident.id,
+            environment_id=incident.environment_id,
+            category="investigation_failed",
+            severity=incident.severity,
+            title=f"AI Investigation unavailable for {incident.incident_number}",
+            message=f"Investigation rev {investigation.revision} could not complete ({exc.category}).",
+            fingerprint=f"investigation_failed:{investigation.id}",
+        )
         return investigation
 
     # Transition to VALIDATING
@@ -342,5 +354,16 @@ async def run_investigation(
             "evidence_support_label": support_label,
             "invalid_refs_filtered": len(invalid_refs),
         },
+    )
+    emit_notification(
+        db,
+        organization_id=incident.organization_id,
+        incident_id=incident.id,
+        environment_id=incident.environment_id,
+        category="investigation_completed",
+        severity=incident.severity,
+        title=f"AI Investigation completed for {incident.incident_number}",
+        message=f"Probable cause: {validated_output.primary_hypothesis.title} ({support_label.replace('_', ' ')}).",
+        fingerprint=f"investigation_completed:{investigation.id}",
     )
     return investigation

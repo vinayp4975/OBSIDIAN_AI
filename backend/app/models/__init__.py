@@ -9,6 +9,13 @@ from app.models.auth import (
 from app.models.base import Base
 from app.models.execution import Execution, ExecutionStep, HealthCheck, VerificationResult
 from app.models.incident import Evidence, Incident, IncidentEvent, incident_number_seq
+from app.models.integrations import (
+    InfrastructureConnection,
+    IngestionEventReceipt,
+    Notification,
+    NotificationDeliveryAttempt,
+    NotificationPreference,
+)
 from app.models.investigation import Investigation
 from app.models.monitoring import (
     IncidentCorrelation,
@@ -49,4 +56,9 @@ __all__ = [
     "MetricSample",
     "ServiceLog",
     "IncidentCorrelation",
+    "InfrastructureConnection",
+    "IngestionEventReceipt",
+    "Notification",
+    "NotificationPreference",
+    "NotificationDeliveryAttempt",
 ]

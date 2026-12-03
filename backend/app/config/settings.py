@@ -80,6 +80,15 @@ class Settings(BaseSettings):
         validation_alias="MONITORING_ALLOWED_HOSTS",
     )
     telemetry_ingest_secret: Optional[str] = Field(default=None, validation_alias="TELEMETRY_INGEST_SECRET")
+    integration_encryption_key: Optional[str] = Field(default=None, validation_alias="INTEGRATION_ENCRYPTION_KEY")
+
+    smtp_enabled: bool = Field(default=False, validation_alias="SMTP_ENABLED")
+    smtp_host: Optional[str] = Field(default=None, validation_alias="SMTP_HOST")
+    smtp_port: int = Field(default=587, ge=1, le=65535, validation_alias="SMTP_PORT")
+    smtp_username: Optional[str] = Field(default=None, validation_alias="SMTP_USERNAME")
+    smtp_password: Optional[str] = Field(default=None, validation_alias="SMTP_PASSWORD")
+    smtp_from_email: Optional[str] = Field(default=None, validation_alias="SMTP_FROM_EMAIL")
+    smtp_use_tls: bool = Field(default=True, validation_alias="SMTP_USE_TLS")
 
     @model_validator(mode="after")
     def validate_dev_access_policy(self) -> "Settings":
@@ -99,6 +108,11 @@ class Settings(BaseSettings):
         "target_system_url",
         "target_system_api_token",
         "telemetry_ingest_secret",
+        "integration_encryption_key",
+        "smtp_host",
+        "smtp_username",
+        "smtp_password",
+        "smtp_from_email",
         mode="before",
     )
     @classmethod
@@ -178,6 +192,14 @@ class Settings(BaseSettings):
         parsed = urlparse(self.frontend_origin)
         hostname = (parsed.hostname or "").lower()
         return hostname in {"localhost", "127.0.0.1", "::1"}
+
+    def get_email_configuration_status(self) -> dict[str, object]:
+        configured = bool(self.smtp_enabled and self.smtp_host and self.smtp_from_email)
+        return {
+            "status": "configured" if configured else "unconfigured",
+            "configured": configured,
+            "smtp_host": self.smtp_host if configured else None,
+        }
 
     def get_target_system_configuration_status(self) -> dict[str, object]:
         configured = bool(self.target_system_url)

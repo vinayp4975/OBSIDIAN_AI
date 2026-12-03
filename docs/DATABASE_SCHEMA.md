@@ -62,3 +62,8 @@ erDiagram
 19. **`metric_samples`** — Time-bounded numeric telemetry (`cpu_utilization`, `memory_utilization`, `response_latency`, `service_availability`, `db_connection_latency`, `worker_heartbeat_age`).
 20. **`service_logs`** — Sanitized, size-bounded structured logs (`DEBUG`..`CRITICAL`) with secret redaction.
 21. **`incident_correlations`** — Topology + temporal correlations (`correlation_group_id`, `relationship_type`, `reason`, `uq_incident_correlation_pair`).
+22. **`infrastructure_connections`** — Hybrid Quick/Advanced Connect integration records (`connection_mode`, `inbound_key_hash`, `encrypted_credential`, `discovered_inventory`, `status`).
+23. **`ingestion_event_receipts`** — Per-connection idempotency receipts (`uq_ingestion_receipt_conn_event`).
+24. **`notifications`** — Persistent in-app operational notifications (`organization_id`, `incident_id`, `category`, `severity`, `fingerprint`, `is_read`).
+25. **`notification_preferences`** — Per-user/organization channel and severity filters (`in_app_enabled`, `email_enabled`, `min_severity`, `uq_notification_pref_user_org`).
+26. **`notification_delivery_attempts`** — Delivery audit log (`channel`, `status` including `sent`/`unconfigured`/`failed`, `error_message`).

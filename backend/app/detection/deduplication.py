@@ -11,6 +11,7 @@ from app.models.incident import Evidence, Incident, IncidentEvent
 from app.models.service import Service, ServiceDependency
 from app.services.audit_service import record_audit_event
 from app.services.incident_lifecycle import generate_incident_number
+from app.services.notification_service import emit_notification
 
 MAX_AUTO_EVIDENCE_PER_INCIDENT = 50
 
@@ -206,6 +207,17 @@ def upsert_detected_incident(
             "detection_rule": detection_rule,
         },
     )
+    emit_notification(
+        db,
+        organization_id=incident.organization_id,
+        incident_id=incident.id,
+        environment_id=incident.environment_id,
+        category="incident_detected",
+        severity=severity.value,
+        title=f"{incident.incident_number}: {incident.title}",
+        message=f"Detected by {detection_source} ({priority_band} · {severity.value}). {sev_explanation}",
+        fingerprint=f"incident_detected:{incident.id}",
+    )
     return incident, True
 
 
@@ -307,6 +319,17 @@ def _update_existing_incident(
                 "severity": new_sev.value,
                 "priority_score": new_score,
             },
+        )
+        emit_notification(
+            db,
+            organization_id=incident.organization_id,
+            incident_id=incident.id,
+            environment_id=incident.environment_id,
+            category="severity_escalated",
+            severity=new_sev.value,
+            title=f"{incident.incident_number} escalated to {new_sev.value.upper()} ({new_band})",
+            message=sev_explanation,
+            fingerprint=f"severity_escalated:{incident.id}:{new_sev.value}:{new_band}",
         )
 
     return incident

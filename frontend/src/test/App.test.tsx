@@ -147,7 +147,8 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
     expect(screen.getByText('Infrastructure Overview')).toBeInTheDocument();
     expect(screen.getByText('Recent Incidents')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Clients' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Failure Simulator' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Platform Monitoring' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Failure Simulator' })).not.toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText('Live')).toBeInTheDocument();
     });
@@ -655,5 +656,100 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
     });
     expect(screen.getByText(/strong evidence \(82\/100\)/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'E001' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Platform Monitoring' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Failure Simulator' })).not.toBeInTheDocument();
+  });
+
+  it('shows Failure Simulator in Client Admin navigation and unread notification count in TopBar', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'u-cli-2',
+                  email: 'cli@alpha.local',
+                  display_name: 'Alpha Admin',
+                  role: 'CLIENT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [{ id: 'org-1', org_key: 'alpha', name: 'Alpha Corp', is_active: true }],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { csrf_token: 'c1' } }) };
+        }
+        if (url.includes('/v1/notifications')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                items: [
+                  {
+                    id: 'n1',
+                    organization_id: 'org-1',
+                    incident_id: 'inc-1',
+                    environment_id: null,
+                    category: 'incident_detected',
+                    severity: 'critical',
+                    title: 'INC-0101: Orders API unreachable',
+                    message: 'Detected by webhook_ingest',
+                    is_read: false,
+                    read_at: null,
+                    delivery_status: 'in_app_only',
+                    created_at: new Date().toISOString(),
+                  },
+                ],
+                total: 1,
+                unread_count: 1,
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ success: true, data: { items: [], total: 0 } }) };
+      }),
+    );
+
+    renderWithAuth(['/client/failure-simulator']);
+    await waitFor(() => {
+      expect(screen.getByText('Sandbox environment not connected')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('link', { name: 'Failure Simulator' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Operational notifications' }));
+    await waitFor(() => {
+      expect(screen.getByText('INC-0101: Orders API unreachable')).toBeInTheDocument();
+    });
   });
 });

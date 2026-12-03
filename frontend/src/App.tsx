@@ -6,13 +6,14 @@ import { AnalyticsPage } from './pages/Admin/AnalyticsPage';
 import { ClientsPage } from './pages/Admin/ClientsPage';
 import {
   AgentControlWorkspacePage,
-  FailureSimulatorWorkspacePage,
   InvestigationWorkspacePage,
   RunbooksWorkspacePage,
 } from './pages/Admin/FutureModules';
 import { IncidentsPage } from './pages/Admin/IncidentsPage';
 import { InfrastructurePage } from './pages/Admin/InfrastructurePage';
+import { PlatformMonitoringPage } from './pages/Admin/PlatformMonitoringPage';
 import { SettingsPage } from './pages/Admin/SettingsPage';
+import { ClientFailureSimulatorPage } from './pages/Client/ClientFailureSimulatorPage';
 import {
   ClientAgentControlPage,
   ClientApprovalsPage,
@@ -64,11 +65,11 @@ export function AppRoutes() {
         <Route index element={<Navigate to="/admin/overview" replace />} />
         <Route path="overview" element={<OverviewPage />} />
         <Route path="clients" element={<ClientsPage />} />
+        <Route path="monitoring" element={<PlatformMonitoringPage />} />
         <Route path="infrastructure" element={<InfrastructurePage />} />
         <Route path="incidents" element={<IncidentsPage />} />
         <Route path="investigation" element={<InvestigationWorkspacePage />} />
         <Route path="runbooks" element={<RunbooksWorkspacePage />} />
-        <Route path="failure-simulator" element={<FailureSimulatorWorkspacePage />} />
         <Route path="agent-control" element={<AgentControlWorkspacePage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="settings" element={<SettingsPage />} />
@@ -91,6 +92,7 @@ export function AppRoutes() {
         <Route path="recovery" element={<ClientRecoveryPage />} />
         <Route path="approvals" element={<ClientApprovalsPage />} />
         <Route path="agent-control" element={<ClientAgentControlPage />} />
+        <Route path="failure-simulator" element={<ClientFailureSimulatorPage />} />
         <Route path="reports" element={<ClientReportsPage />} />
         <Route path="settings" element={<ClientSettingsPage />} />
       </Route>

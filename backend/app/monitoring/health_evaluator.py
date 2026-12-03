@@ -7,6 +7,7 @@ from app.models.monitoring import MonitoringConfiguration
 from app.models.service import Service
 from app.monitoring.collectors.base import CollectorObservation
 from app.services.audit_service import record_audit_event
+from app.services.notification_service import emit_notification
 
 _CHECK_TYPE_MAP = {
     "http": CheckType.HTTP.value,
@@ -106,6 +107,21 @@ def evaluate_and_record_health(
                 "consecutive_successes": service.consecutive_successes,
             },
         )
+        if new_status == HealthStatus.HEALTHY.value and previous_status in {
+            HealthStatus.UNHEALTHY.value,
+            HealthStatus.UNREACHABLE.value,
+            HealthStatus.DEGRADED.value,
+        }:
+            emit_notification(
+                db,
+                organization_id=service.organization_id,
+                environment_id=service.environment_id,
+                category="service_recovered",
+                severity="low",
+                title=f"{service.name} health restored",
+                message=f"Observed health transitioned from {previous_status} to healthy.",
+                fingerprint=f"service_recovered:{service.id}:{now.strftime('%Y%m%d%H%M')}",
+            )
         return new_status
 
     return None

@@ -1,6 +1,7 @@
-import { Plus, Search, Server } from 'lucide-react';
+import { Pause, Play, PlugZap, Plus, Search, Server, Unplug } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { PageShell } from '../../components/common/PageShell';
+import { ConnectInfrastructureModal } from '../../components/infrastructure/ConnectInfrastructureModal';
 import { TopologyGraph } from '../../components/infrastructure/TopologyGraph';
 import { ServiceMonitoringPanel } from '../../components/monitoring/ServiceMonitoringPanel';
 import { Drawer } from '../../components/ui/Drawer';
@@ -8,6 +9,11 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyErrorStates';
 import { Modal } from '../../components/ui/Modal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
+import {
+  listConnections,
+  updateConnectionState,
+  type InfrastructureConnectionItem,
+} from '../../services/integrationService';
 import {
   createService,
   fetchTopology,
@@ -22,11 +28,13 @@ export function ClientInfrastructurePage() {
   const [selectedEnvId, setSelectedEnvId] = useState('');
   const [search, setSearch] = useState('');
   const [services, setServices] = useState<ServiceItem[]>([]);
+  const [connections, setConnections] = useState<InfrastructureConnectionItem[]>([]);
   const [topology, setTopology] = useState<TopologyData>({ services: [], dependencies: [] });
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [connectOpen, setConnectOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [svcKey, setSvcKey] = useState('');
   const [svcName, setSvcName] = useState('');
@@ -37,14 +45,16 @@ export function ClientInfrastructurePage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [envRes, svcRes, topoRes] = await Promise.all([
+      const [envRes, svcRes, topoRes, connRes] = await Promise.all([
         activeOrgId ? listOrganizationEnvironments(activeOrgId) : Promise.resolve({ items: [] }),
         listServices({ organization_id: activeOrgId ?? undefined, limit: 100 }),
         fetchTopology(activeOrgId ?? undefined),
+        listConnections(activeOrgId ?? undefined).catch(() => ({ items: [], total: 0 })),
       ]);
       setEnvironments(envRes.items);
       setServices(svcRes.items);
       setTopology(topoRes);
+      setConnections(connRes.items);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load organization infrastructure');
@@ -95,17 +105,108 @@ export function ClientInfrastructurePage() {
       title="Organization Services & Topology"
       description="Monitor your organization services, dependencies, and observed health."
       actions={
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#7C3AED] px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-[#6D28D9]"
-        >
-          <Plus className="h-4 w-4" />
-          Register Service
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setConnectOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#7C3AED] px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-[#6D28D9]"
+          >
+            <PlugZap className="h-4 w-4" />
+            Connect Infrastructure
+          </button>
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#111827] hover:border-[#7C3AED]/40"
+          >
+            <Plus className="h-4 w-4" />
+            Register Service
+          </button>
+        </div>
       }
     >
       {error ? <ErrorState message={error} onRetry={() => void loadAll()} /> : null}
+
+      {/* Connected Infrastructure Integrations */}
+      <section className="rounded-2xl border border-[#E5E7EB]/80 bg-[#FFFFFF] p-5 shadow-xs">
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-[#111827]">Connected Applications</h2>
+            <p className="text-xs text-[#64748B]">
+              Quick Connect websites and Advanced Connect integration APIs for your organization.
+            </p>
+          </div>
+          <span className="text-xs text-[#64748B]">{connections.length} connection(s)</span>
+        </div>
+        {connections.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#E5E7EB] p-4 text-center text-xs text-[#64748B]">
+            No external infrastructure connected yet. Click <strong>Connect Infrastructure</strong> to onboard a
+            website or service API.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {connections.map((conn) => (
+              <div key={conn.id} className="rounded-xl border border-[#E5E7EB] bg-[#F7F7FB]/60 p-3.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-[#111827]">{conn.name}</div>
+                    <div className="text-[11px] text-[#64748B]">
+                      {conn.connection_mode === 'quick_connect' ? 'Quick Connect (URL)' : 'Advanced Connect (API)'}
+                      {conn.inbound_key_prefix ? ` · Key: ${conn.inbound_key_prefix}...` : ''}
+                    </div>
+                  </div>
+                  <StatusBadge
+                    label={conn.status}
+                    tone={
+                      conn.status === 'connected'
+                        ? 'healthy'
+                        : conn.status === 'paused'
+                          ? 'warning'
+                          : 'neutral'
+                    }
+                  />
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                  <span>
+                    {conn.last_observation_at
+                      ? `Last observation: ${new Date(conn.last_observation_at).toLocaleTimeString()}`
+                      : conn.last_verified_at
+                        ? `Verified: ${new Date(conn.last_verified_at).toLocaleTimeString()}`
+                        : 'Pending'}
+                  </span>
+                  {conn.status !== 'disconnected' ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void updateConnectionState(
+                            conn.id,
+                            conn.status === 'paused' ? 'resume' : 'pause',
+                          ).then(() => loadAll())
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#FFFFFF] px-2 py-1 text-[11px] text-[#111827] hover:border-[#7C3AED]/40"
+                      >
+                        {conn.status === 'paused' ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+                        {conn.status === 'paused' ? 'Resume' : 'Pause'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void updateConnectionState(conn.id, 'disconnect').then(() => loadAll())
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#FFFFFF] px-2 py-1 text-[11px] text-[#DC2626] hover:bg-[#EF4444]/5"
+                      >
+                        <Unplug className="h-3 w-3" />
+                        Disconnect
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E7EB]/80 bg-[#FFFFFF] p-4 shadow-xs">
         <div className="relative flex-1 max-w-sm">
@@ -204,6 +305,13 @@ export function ClientInfrastructurePage() {
           />
         ) : null}
       </Drawer>
+
+      <ConnectInfrastructureModal
+        open={connectOpen}
+        onClose={() => setConnectOpen(false)}
+        organizationId={activeOrgId}
+        onConnected={() => void loadAll()}
+      />
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Register Organization Service">
         <form onSubmit={(e) => void handleCreateService(e)} className="space-y-3 text-xs">

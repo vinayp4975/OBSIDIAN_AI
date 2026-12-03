@@ -37,4 +37,10 @@ def validate_evidence_citations(
         if note not in output.uncertainties and len(output.uncertainties) < 10:
             output.uncertainties.append(note)
 
+    if not output.primary_hypothesis.supporting_evidence and output.primary_hypothesis.cause_type != "unknown":
+        output.primary_hypothesis.cause_type = "unknown"
+        limitation = "Downgraded to unknown: no verified supporting evidence citations remain after validation."
+        if limitation not in output.primary_hypothesis.limitations and len(output.primary_hypothesis.limitations) < 10:
+            output.primary_hypothesis.limitations.append(limitation)
+
     return output, sorted(set(invalid_found))

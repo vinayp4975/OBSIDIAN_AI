@@ -1,7 +1,16 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 4 — Explainable AI Investigation, Incident Memory & Blast Radius Intelligence (Implemented; Live External LLM Key & Post-Restart Browser Re-Check Pending)
+**Current Stage:** Stage 4A — Customer-Centric Product Architecture, Hybrid Infrastructure Integration & Intelligent Notifications (Completed & Verified)
 **Last Updated:** 2026-12-03
+
+## Completed Tasks (Stage 4A)
+
+- Fixed Stage 4 `evidence_validator.py` gap so `primary_hypothesis.cause_type` downgrades to `"unknown"` when all LLM-cited evidence references are invalid (`supporting_evidence` empty).
+- Refined `PROJECT_ADMIN_NAV` to 6 platform-level items (`/admin/monitoring` `PlatformMonitoringPage`) and expanded `CLIENT_ADMIN_NAV` to 10 organization-level items (`/client/failure-simulator` `ClientFailureSimulatorPage` displaying `"Sandbox environment not connected"`).
+- Applied Alembic migration `0006_hybrid_integration_notifications` adding `infrastructure_connections`, `ingestion_event_receipts`, `notifications`, `notification_preferences`, and `notification_delivery_attempts`.
+- Implemented Quick Connect, Advanced Connect (`manifest` discovery + Fernet-encrypted outbound credential + hashed `X-Obsidian-Integration-Key`), Pause/Resume/Disconnect lifecycle, and idempotent inbound webhook/heartbeat/structured-log ingestion feeding Stage 3 detection/deduplication/correlation.
+- Implemented persistent in-app Notification Engine (`emit_notification`, bell + unread badge in `TopBar`, notification preferences + SMTP provider status in `ClientSettingsPage`).
+- Verified `24/24` Pytest tests and `7/7` Vitest tests passing, plus clean `backend:check`, `typecheck`, `lint`, and `vite build`.
 
 ## Completed Tasks (Stage 4)
 
@@ -37,8 +46,8 @@
 
 ## Verified Functionality
 
-- `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`: All passing.
-- `npm run test`: **22/22** Pytest backend tests + **6/6** Vitest frontend tests passing.
+- `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`: All passing (0 errors, 0 warnings).
+- `npm run test`: **24/24** Pytest backend tests + **7/7** Vitest frontend tests passing.
 
 ## Deliberately Deferred Features
 

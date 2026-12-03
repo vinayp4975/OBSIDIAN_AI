@@ -1,8 +1,15 @@
-import { Bell, Building2, LogIn, LogOut, Menu, RefreshCw, Settings, ShieldCheck, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { Bell, Building2, CheckCheck, LogIn, LogOut, Menu, RefreshCw, Settings, ShieldCheck, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { usePolling } from '../../hooks/usePolling';
 import type { SystemStatusState } from '../../hooks/useSystemStatus';
+import {
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  type NotificationItem,
+} from '../../services/integrationService';
 
 interface TopBarProps {
   onOpenMobileMenu: () => void;
@@ -16,6 +23,25 @@ export function TopBar({ onOpenMobileMenu, systemState }: TopBarProps) {
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const loadNotifications = useCallback(async () => {
+    if (!user) return;
+    try {
+      const res = await listNotifications(user.role === 'CLIENT_ADMIN' ? activeOrgId ?? undefined : undefined);
+      setNotifications(res.items);
+      setUnreadCount(res.unread_count);
+    } catch {
+      // keep last known notifications
+    }
+  }, [user, activeOrgId]);
+
+  useEffect(() => {
+    void loadNotifications();
+  }, [loadNotifications]);
+
+  usePolling(() => loadNotifications(), 5000, Boolean(user));
 
   const isLive = !error && status?.backend.status === 'healthy' && status?.database.status === 'healthy';
 
@@ -119,39 +145,88 @@ export function TopBar({ onOpenMobileMenu, systemState }: TopBarProps) {
             aria-label="Operational notifications"
           >
             <Bell className="h-4 w-4" />
-            {!isLive ? (
+            {unreadCount > 0 ? (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#7C3AED] px-1 text-[10px] font-bold text-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            ) : !isLive ? (
               <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#EF4444]" />
             ) : null}
           </button>
 
           {notifOpen ? (
-            <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-4 shadow-lg">
-              <div className="text-xs font-semibold text-[#111827]">Operational Status</div>
-              <div className="mt-2 space-y-2 text-xs text-[#64748B]">
+            <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-4 shadow-lg">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-semibold text-[#111827]">
+                  Notifications {unreadCount > 0 ? `(${unreadCount} unread)` : ''}
+                </div>
+                {unreadCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void markAllNotificationsRead(
+                        user?.role === 'CLIENT_ADMIN' ? activeOrgId ?? undefined : undefined,
+                      ).then(() => loadNotifications())
+                    }
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7C3AED] hover:underline"
+                  >
+                    <CheckCheck className="h-3 w-3" />
+                    Mark all read
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="mt-2.5 max-h-64 space-y-2 overflow-y-auto text-xs">
+                {notifications.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[#E5E7EB] p-3 text-center text-[11px] text-[#64748B]">
+                    No notifications yet.
+                  </div>
+                ) : (
+                  notifications.slice(0, 8).map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        if (!n.is_read) {
+                          void markNotificationRead(n.id).then(() => loadNotifications());
+                        }
+                        if (n.incident_id) {
+                          navigate(user?.role === 'PROJECT_ADMIN' ? '/admin/incidents' : '/client/incidents');
+                        }
+                      }}
+                      className={`w-full rounded-xl border p-2.5 text-left transition ${
+                        n.is_read
+                          ? 'border-[#E5E7EB] bg-[#FFFFFF]'
+                          : 'border-[#7C3AED]/30 bg-[#F0E9FF]/35'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-[#111827] truncate">{n.title}</span>
+                        {!n.is_read ? <span className="h-2 w-2 shrink-0 rounded-full bg-[#7C3AED]" /> : null}
+                      </div>
+                      <div className="mt-0.5 line-clamp-2 text-[11px] text-[#64748B]">{n.message}</div>
+                      <div className="mt-1 text-[10px] text-[#94A3B8]">
+                        {n.severity.toUpperCase()} · {new Date(n.created_at).toLocaleTimeString()}
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+
+              <div className="mt-3 border-t border-[#E5E7EB] pt-2.5 space-y-1 text-[11px] text-[#64748B]">
                 <div className="flex items-center justify-between">
-                  <span>Backend API</span>
+                  <span>Backend / DB</span>
                   <span className="font-medium text-[#111827]">
-                    {error ? 'Unavailable' : status?.backend.status ?? 'Checking'}
+                    {error ? 'Unavailable' : `${status?.backend.status ?? 'Checking'} / ${status?.database.status ?? 'Unknown'}`}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>PostgreSQL</span>
-                  <span className="font-medium text-[#111827]">
-                    {status?.database.status ?? 'Unknown'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Monitoring Engine</span>
+                  <span>Monitoring</span>
                   <span className="font-medium text-[#111827]">
                     {systemState.monitoring
                       ? `${systemState.monitoring.running ? 'Running' : 'Stopped'} (${systemState.monitoring.freshness_status})`
                       : 'Checking'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>AI Provider</span>
-                  <span className="font-medium text-[#111827]">
-                    {status?.aiProvider.status ?? 'unconfigured'}
                   </span>
                 </div>
               </div>

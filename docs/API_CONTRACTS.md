@@ -83,3 +83,15 @@ All operational, client-management, and state-changing endpoints require an auth
 - `GET /api/v1/incidents/{incident_id}/correlations` — Related active incidents (`200`)
 - `GET /api/v1/incidents/{incident_id}/priority-breakdown` — Deterministic 0–100 priority score, band, and factor breakdown (`200`)
 - `GET /api/v1/dev/test-target/health` & `POST /api/v1/dev/test-target/mode` — Temporary local Stage 3 test fixture (disabled in production)
+
+## Stage 4A Hybrid Infrastructure Integration & Notifications
+- `GET /api/v1/connections` — List organization-scoped Quick/Advanced Connect applications (`200`)
+- `POST /api/v1/connections/quick` — Create Quick Connect URL monitor, auto-provision environment/service, and run initial HTTP probe (`201`, `X-CSRF-Token`)
+- `POST /api/v1/connections/advanced/test` — Validate Advanced Connect integration API `/manifest` and preview discovered services/dependencies (`200`, `X-CSRF-Token`)
+- `POST /api/v1/connections/advanced/confirm` — Persist Advanced Connect connection, import services/dependencies, and issue one-time `X-Obsidian-Integration-Key` (`201`, `X-CSRF-Token`)
+- `POST /api/v1/connections/{connection_id}/pause` & `/resume` — Pause or resume connected monitoring (`200`, `X-CSRF-Token`)
+- `DELETE /api/v1/connections/{connection_id}` — Disconnect integration (`200`, `X-CSRF-Token`)
+- `POST /api/v1/ingest/webhooks`, `/heartbeat`, `/logs` — Scoped `X-Obsidian-Integration-Key` inbound telemetry ingestion with `ingestion_event_receipts` idempotency (`200`/`201`)
+- `GET /api/v1/notifications`, `POST /api/v1/notifications/{notification_id}/read`, `POST /api/v1/notifications/read-all` — Persistent in-app notifications (`200`)
+- `GET /api/v1/notifications/preferences` & `PUT /api/v1/notifications/preferences` — Notification preferences + honest SMTP provider status (`200`)
+- `GET /api/v1/dev/mock-client/manifest` — Local development fixture manifest for Advanced Connect testing (disabled in production)

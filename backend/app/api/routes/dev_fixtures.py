@@ -53,3 +53,59 @@ def set_dev_test_target_mode(
     _ensure_dev_target_allowed()
     _TEST_TARGET_STATE["mode"] = payload.mode
     return success_response({"mode": payload.mode, "fixture": True})
+
+
+@router.get("/mock-client/manifest")
+def get_dev_mock_client_manifest():
+    """Compatible Client Integration API v1 manifest fixture for Advanced Connect verification."""
+    _ensure_dev_target_allowed()
+    return {
+        "contract_version": "v1",
+        "application_name": "Demo Commerce Platform",
+        "capabilities": {
+            "service_discovery": True,
+            "dependency_discovery": True,
+            "health": True,
+            "metrics": False,
+            "logs": True,
+            "webhooks": True,
+            "heartbeats": True,
+        },
+        "services": [
+            {
+                "service_key": "mock-web",
+                "name": "Demo Web Storefront",
+                "service_type": "application",
+                "criticality": "high",
+                "health_status": "healthy",
+                "health_endpoint": "/api/v1/dev/test-target/health",
+            },
+            {
+                "service_key": "mock-api",
+                "name": "Demo Orders API",
+                "service_type": "api",
+                "criticality": "critical",
+                "health_status": "healthy",
+                "health_endpoint": "/api/v1/dev/test-target/health",
+            },
+            {
+                "service_key": "mock-worker",
+                "name": "Demo Fulfilment Worker",
+                "service_type": "worker",
+                "criticality": "medium",
+                "health_status": "unknown",
+            },
+        ],
+        "dependencies": [
+            {
+                "service_key": "mock-web",
+                "depends_on_service_key": "mock-api",
+                "dependency_type": "hard",
+            },
+            {
+                "service_key": "mock-worker",
+                "depends_on_service_key": "mock-api",
+                "dependency_type": "async",
+            },
+        ],
+    }

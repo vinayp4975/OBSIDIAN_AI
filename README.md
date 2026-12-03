@@ -8,12 +8,13 @@ OBSIDIAN AI is a modular monolith platform designed to detect infrastructure inc
 
 ## Current Status
 
-**Stage 4 — Explainable AI Investigation, Incident Memory & Blast Radius Intelligence**
+**Stage 4A — Customer-Centric Product Architecture, Hybrid Infrastructure Integration & Intelligent Notifications**
 
 Implemented and verified:
-- Provider-independent LLM integration layer (`app/integrations/llm/`) supporting Gemini and OpenAI structured JSON outputs, bounded retries, timeouts, and concurrency limits (external live calls require `LLM_ENABLED=true` and an API key in `backend/.env`)
-- Persistent PostgreSQL-backed investigation engine & background scheduler (`app/investigation/`) with context hashing, interrupted-job recovery, and `1` active investigation per incident (`uq_investigations_active_incident`)
-- Bounded, redacted evidence context builder (`E001...` citations), strict Pydantic schema & citation validation, deterministic `0–100` evidence-support scoring, org-isolated historical incident retrieval, and cycle-safe `@xyflow/react` Blast Radius visualization across `/admin/investigation` and `/client/investigation`
+- Refined B2B SaaS workspace separation: 6-item `PROJECT_ADMIN` platform workspace (`Overview`, `Clients`, `Platform Monitoring`, `Runbooks & Policies`, `Analytics & Audit`, `Settings`) and 10-item `CLIENT_ADMIN` workspace including `Failure Simulator` (`/client/failure-simulator` with honest `"Sandbox environment not connected"` state)
+- Hybrid Infrastructure Integration (`/api/v1/connections/*`, `/api/v1/ingest/*`, `ConnectInfrastructureModal`): Quick Connect (website URL -> auto environment + HTTP monitoring), Advanced Connect (integration API URL + connection test + manifest service/dependency discovery + hashed `X-Obsidian-Integration-Key`), and inbound webhook/heartbeat/structured-log ingestion feeding Stage 3 incident detection & correlation
+- Persistent Notification Engine (`/api/v1/notifications/*`, `TopBar` bell + dropdown, `ClientSettingsPage` preferences): real-time in-app notifications, fingerprint deduplication, per-user/org preferences, and SMTP email delivery architecture (honestly reports `unconfigured` when SMTP is absent)
+- Stage 4 AI Investigation (`app/integrations/llm/`, `app/investigation/`) with `evidence_validator.py` downgrading unsupported hypotheses to `"unknown"` when all citations are invalid
 
 ## Technology Stack
 

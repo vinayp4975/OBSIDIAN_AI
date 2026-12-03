@@ -47,3 +47,12 @@
 ## ADR-011: Hybrid Deterministic + Structured LLM Investigation Architecture
 - **Decision:** Keep evidence collection, redaction, `E###` citation validation, evidence-support scoring (`0–100`), historical similarity retrieval, and blast radius graph traversal in deterministic Python modules, while using Gemini/OpenAI solely for structured JSON root-cause reasoning and advisory recommendations.
 - **Rationale:** Prevents prompt-injection execution, eliminates fabricated evidence citations, preserves deterministic behavior when external LLM providers are unavailable or unconfigured, and keeps safety/approval gates strictly outside LLM control.
+
+## ADR-012: Hybrid Infrastructure Integration, Scoped Ingestion Keys & Demo IT Environment Contract (Stage 4A)
+- **Context:** As a B2B SaaS platform, OBSIDIAN AI cannot rely on manual incident reporting or privileged shell/Docker access to customer environments. Customers need both zero-friction URL onboarding and deeper API/telemetry integration, while Stage 9 will connect an isolated Demo IT Environment through the same contract.
+- **Decision:**
+  1. **Two-Tier Onboarding:** Support **Quick Connect** (Website URL -> auto environment + HTTP `MonitoringConfiguration`) and **Advanced Connect** (Integration API URL + optional auth credential + manifest service/dependency discovery + SHA-256 hashed `X-Obsidian-Integration-Key`).
+  2. **Scoped Ingestion & Idempotency:** Inbound `/api/v1/ingest/{webhooks,heartbeat,logs}` authenticate strictly via `X-Obsidian-Integration-Key` bound to a single `organization_id` + `environment_id` and deduplicate receipts using `ingestion_event_receipts`.
+  3. **Demo IT Environment Contract (Stage 9):** Stage 9's Demo IT Environment will expose `GET /manifest`, `GET /health`, `POST /recover/{action}` (restricted allowlisted actions), and push webhooks/logs/heartbeats to OBSIDIAN using an Advanced Connect `X-Obsidian-Integration-Key`.
+  4. **Honest Notification Delivery:** In-app notifications are persisted with fingerprint deduplication (`notifications`); email delivery attempts log `unconfigured` in `notification_delivery_attempts` whenever `SMTP_HOST`/`SMTP_FROM_EMAIL` are absent.
+- **Rationale:** Establishes a realistic, secure SaaS onboarding boundary now and guarantees that Stage 9's Demo IT Environment integrates using the exact same customer-facing contract.
