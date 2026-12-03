@@ -1,8 +1,9 @@
-"""Repeatable bootstrap script connecting NOVA STORE to OBSIDIAN AI via supported APIs.
+"""Repeatable authenticated bootstrap script connecting NOVA STORE to OBSIDIAN AI via supported APIs.
 
-Never inserts fake database rows directly. Uses OBSIDIAN's dev-session / Advanced Connect API.
+Never inserts fake database rows directly. Authenticates with a genuine Client Admin account.
 """
 
+import getpass
 import os
 from pathlib import Path
 import httpx
@@ -19,14 +20,19 @@ def bootstrap_connection() -> None:
     rec_tok = env.get("NOVA_INTEGRATION_RECOVERY_TOKEN", "nova_rec_local_dev_token")
     sim_tok = env.get("NOVA_SIMULATOR_TOKEN", "nova_sim_local_dev_token")
 
+    client_email = os.environ.get("OBSIDIAN_CLIENT_EMAIL") or env.get("OBSIDIAN_CLIENT_EMAIL")
+    client_password = os.environ.get("OBSIDIAN_CLIENT_PASSWORD") or env.get("OBSIDIAN_CLIENT_PASSWORD")
+    if not client_email:
+        client_email = input("OBSIDIAN Client Admin Email: ").strip()
+    if not client_password:
+        client_password = getpass.getpass("OBSIDIAN Client Admin Password: ")
+
     with httpx.Client(timeout=10.0, trust_env=False) as client:
-        # 1. Establish authorized Client Admin dev session (Development Access Mode)
-        sess = client.post(f"{obs_api}/auth/dev-session", json={"workspace": "client"})
+        # 1. Authenticate with genuine Client Admin credentials
+        sess = client.post(f"{obs_api}/auth/login", json={"email": client_email, "password": client_password})
         if sess.status_code != 200:
-            raise RuntimeError(f"Failed to establish dev session: {sess.status_code} {sess.text}")
-        csrf_resp = client.get(f"{obs_api}/auth/csrf")
-        csrf_resp.raise_for_status()
-        csrf = csrf_resp.json()["data"]["csrf_token"]
+            raise RuntimeError(f"Failed to authenticate Client Admin: {sess.status_code} {sess.text}")
+        csrf = sess.json()["data"]["csrf_token"]
         headers = {"X-CSRF-Token": csrf}
 
         # 2. Test Advanced Connect against NOVA STORE Integration Service (port 8001)

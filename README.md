@@ -54,3 +54,8 @@ Run from `E:\DEMO TEST - [NOVA STORE]\`:
 ## 4. Scoped Credentials & Isolation
 
 `E:\DEMO TEST - [NOVA STORE]\.env` configures three strictly separated bearer tokens (`NOVA_INTEGRATION_MONITORING_TOKEN`, `NOVA_INTEGRATION_RECOVERY_TOKEN`, `NOVA_SIMULATOR_TOKEN`). NOVA STORE runs independently of OBSIDIAN AI and remains usable for browsing and demo orders even when OBSIDIAN AI is stopped.
+
+
+## Stage 12 — Authenticated Bootstrap & Login
+- `DEV_ACCESS_ENABLED` is permanently disabled. Sign in at `http://localhost:5173/login` with provisioned `PROJECT_ADMIN` / `CLIENT_ADMIN` credentials.
+- `E:\DEMO TEST - [NOVA STORE]\scripts\bootstrap_obsidian_connection.py` now authenticates via `POST /api/v1/auth/login` (`OBSIDIAN_CLIENT_EMAIL` / `OBSIDIAN_CLIENT_PASSWORD`).
