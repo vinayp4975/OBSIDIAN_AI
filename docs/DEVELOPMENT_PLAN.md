@@ -43,8 +43,8 @@
     - End-to-end integration, RBAC & organization isolation testing, AI accuracy evaluation, recovery/rollback/approval/safety testing, database integrity, performance optimization, deployment, documentation, and repeatable jury demonstration.
 
 14. **STAGE 12 — PRODUCTION RELEASE HARDENING & MANDATORY AUTHENTICATION** *(Priority: P0 — Mandatory Release Gate)*
-- **Stage 9 — Independent Customer Application (NOVA STORE), Hybrid Infrastructure Connection & Failure Simulator (Completed):**
-  - Built independent NOVA STORE storefront (`:5174`), Application API (`:8000`), Order Worker, and Integration Service (`:8001`) backed by isolated `nova_store` PostgreSQL (`demo-environment/`).
+- **Stage 9 & 9A — Independent Customer Application (NOVA STORE), Relocation & Failure Simulator (Completed):**
+  - Built independent NOVA STORE storefront (`:5174`), Application API (`:8000`), Order Worker, and Integration Service (`:8001`) backed by isolated `nova_store` PostgreSQL, relocated into its own standalone repository at `E:\DEMO TEST - [NOVA STORE]\`.
   - Resolved Stage 9 integration gaps (`ClientApiCollector`, separated recovery/simulator credentials via `0011_demo_environment_integration`, `external_service_key` dispatch, stabilization elapsed-time check) and implemented sandbox-only `/api/v1/simulator/*` + `ClientFailureSimulatorPage.tsx`.
 - **Stage 10–12 (Remaining):**
   - Stage 10: Full Business Impact & Reporting.

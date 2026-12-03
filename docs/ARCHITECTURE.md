@@ -93,7 +93,7 @@ OBSIDIAN AI is structured as a **modular monolith** with four clearly separated 
 - **Recurrence Detection (`app/detection/deduplication.py`):** Links new incidents occurring within a 30-minute window after a verified-resolved incident via `recurrence_of_incident_id` and `recurrence_count`, emitting `incident_recurrence` notifications.
 - **Verified Automation Metrics (`app/api/routes/dashboard.py`):** Computes `automation_success_rate` strictly from `obsidian_executed_recovery` verified non-rollback executions divided by determinate non-rollback executions.
 
-### Stage 9: Independent Customer Application (NOVA STORE) & Failure Simulator
-- **Independent Customer Stack (`demo-environment/`):** Runs NOVA STORE Storefront (`:5174`), Application API (`:8000`), Background Order Worker, and Integration Service (`:8001`) against an isolated `nova_store` PostgreSQL database.
+### Stage 9 & 9A: Independent Customer Application (NOVA STORE) & Failure Simulator
+- **Independent Customer Project (`E:\DEMO TEST - [NOVA STORE]\`):** Runs as a standalone repository and runtime (`:5174` storefront, `:8000` API, `:8001` integration service, background worker) against an isolated `nova_store` PostgreSQL database.
 - **Continuous Client API Collector (`app/monitoring/collectors/client_api_collector.py`):** Polls `integration_api_url/observations` using `outbound_credential_encrypted` and feeds health, latency, and synthetic-labelled sandbox metrics into the standard detection pipeline.
 - **Sandbox Failure Simulator (`app/api/routes/simulator.py`, `ClientFailureSimulatorPage.tsx`):** Restricted strictly to `environment_type == "demonstration"` connections with `simulator` capability and `simulator_credential_encrypted`. Mutates only NOVA STORE's isolated sandbox state; OBSIDIAN detects incidents independently.

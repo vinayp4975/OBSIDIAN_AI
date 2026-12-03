@@ -1,11 +1,11 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 9 — Independent Customer Application (NOVA STORE), Hybrid Infrastructure Connection & Controlled Failure Simulator (Completed & Verified)
+**Current Stage:** Stage 9A — Independent NOVA STORE Project Relocation, Path Correction & Integration Verification (Completed & Verified)
 **Last Updated:** 2026-12-03
 
-## Completed Tasks (Stage 9)
+## Completed Tasks (Stage 9 & Stage 9A)
 
-- Built **NOVA STORE** (`demo-environment/`) as a genuinely independent customer e-commerce application with isolated `nova_store` PostgreSQL database, 16 synthetic products, cart/demo checkout, background order-processing worker (`nova-worker`), and independent Integration Service (`:8001`) with strictly scoped monitoring, recovery, and simulator tokens.
+- Built **NOVA STORE** and relocated it to its own standalone project root and independent Git repository at `E:\DEMO TEST - [NOVA STORE]\` (with dedicated `.venv`, `package.json`, `nova_store` PostgreSQL database, 16 synthetic products, cart/demo checkout, background order-processing worker, and independent Integration Service `:8001`).
 - Applied incremental Alembic migration `0011_demo_environment_integration` adding `recovery_credential_encrypted` and `simulator_credential_encrypted` on `infrastructure_connections`.
 - Implemented `ClientApiCollector` (`client_api_collector.py`) for continuous Client Integration API `/observations` polling, separated recovery credential usage in `client_adapter.py`, `external_service_key` dispatch in `execution/engine.py`, `service_unavailability` policy category + `recovery_actions` capability validation, and elapsed stabilization time enforcement (`VERIFICATION_STABILIZATION_SECONDS`).
 - Implemented sandbox-restricted `/api/v1/simulator/*` (`simulator.py`) and `ClientFailureSimulatorPage.tsx` supporting 10 controlled scenarios (A–J) and non-destructive demonstration reset.

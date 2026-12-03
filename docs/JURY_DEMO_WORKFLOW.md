@@ -5,20 +5,20 @@ This repeatable workflow demonstrates **OBSIDIAN AI** (`http://localhost:5173`) 
 ## 1. Pre-Demo Startup
 
 1. Ensure PostgreSQL 18 is running: `npm run db:status` (or `npm run db:start`).
-2. Start **OBSIDIAN AI** (`:5173` frontend, `:5000` backend):
+2. Start **OBSIDIAN AI** (`:5173` frontend, `:5000` backend) from `E:\OBSIDIAN AI\`:
    ```bash
    npm run dev
    ```
-3. Start **NOVA STORE** (`:5174` storefront, `:8000` API, `:8001` integration, worker):
+3. Start **NOVA STORE** (`:5174` storefront, `:8000` API, `:8001` integration, worker) from `E:\DEMO TEST - [NOVA STORE]\`:
    ```bash
-   npm run demo:dev
+   npm run dev
    ```
 
 ## 2. Two-Window Live Setup
 
 - **Window 1 (Customer Application):** Open `http://localhost:5174` (**NOVA STORE**). Browse the 16 seeded products, add an item to the bag, and place a demo order. Show the order transitioning `pending_processing -> processed` in **Demo Orders**.
 - **Window 2 (OBSIDIAN Client Admin):** Open `http://localhost:5173/client`.
-  - In **My Infrastructure → Connect Infrastructure → Advanced Connect**, connect `http://127.0.0.1:8001` with `Environment Type = Demonstration Sandbox` and the scoped monitoring, recovery, and simulator tokens from `demo-environment/.env` (or run `bootstrap_obsidian_connection.py`).
+  - In **My Infrastructure → Connect Infrastructure → Advanced Connect**, connect `http://127.0.0.1:8001` with `Environment Type = Demonstration Sandbox` and the scoped monitoring, recovery, and simulator tokens from `E:\DEMO TEST - [NOVA STORE]\.env` (or run `npm run bootstrap:obsidian` in NOVA STORE).
   - Show the 4 discovered services (`nova-storefront`, `nova-api`, `nova-postgres`, `nova-worker`) and dependency graph in **Overview** and **My Infrastructure**.
 
 ## 3. Closed-Loop Incident Lifecycle

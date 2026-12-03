@@ -94,5 +94,5 @@
 - **Rationale:** Ensures closed-loop reliability, prevents false recovery, and keeps operational KPIs honest.
 
 ### ADR-017: Independent NOVA STORE Sandbox & Scoped Credentials (Stage 9)
-- **Decision:** Run NOVA STORE (`demo-environment/`) as a completely separate application stack (`:5174`, `:8000`, `:8001`, worker) with an isolated `nova_store` PostgreSQL database and strictly separated monitoring, recovery, and simulator bearer tokens, communicating with OBSIDIAN AI solely via documented integration/ingestion APIs.
+- **Decision:** Run NOVA STORE (`E:\DEMO TEST - [NOVA STORE]\`) as a completely separate application stack (`:5174`, `:8000`, `:8001`, worker) with an isolated `nova_store` PostgreSQL database and strictly separated monitoring, recovery, and simulator bearer tokens, communicating with OBSIDIAN AI solely via documented integration/ingestion APIs.
 - **Rationale:** Proves genuine multi-source incident awareness, prevents simulator shortcuts from bypassing OBSIDIAN's detection/investigation/verification pipeline, and enforces least-privilege credential boundaries.

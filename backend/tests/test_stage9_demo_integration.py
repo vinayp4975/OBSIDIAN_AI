@@ -35,7 +35,7 @@ from app.recovery.planner import evaluate_and_persist_recovery_plan
 from app.verification.verification_engine import evaluate_verification, start_or_get_verification
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_DEMO_ROOT = _REPO_ROOT / "demo-environment"
+_DEMO_ROOT = Path(os.environ.get("NOVA_STORE_DIR") or (_REPO_ROOT.parent / "DEMO TEST - [NOVA STORE]"))
 
 
 def _nova_env() -> dict[str, str]:

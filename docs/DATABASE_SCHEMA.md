@@ -90,4 +90,4 @@ erDiagram
 
 ### Stage 9 Schema Additions (`0011_demo_environment_integration`)
 - **`infrastructure_connections` (`app/models/integrations.py`):** Extended with `recovery_credential_encrypted` and `simulator_credential_encrypted` to separate recovery and sandbox simulator credentials from monitoring credentials.
-- **Isolated `nova_store` Database (`demo-environment/backend/app/models.py`):** Separate PostgreSQL database containing `nova_products`, `nova_orders`, `nova_order_items`, `nova_worker_heartbeats`, `nova_sandbox_state`, `nova_recovery_operations`, `nova_telemetry_counters`, and `nova_webhook_deliveries`.
+- **Isolated `nova_store` Database (`E:\DEMO TEST - [NOVA STORE]\backend\app\models.py`):** Separate PostgreSQL database containing `nova_products`, `nova_orders`, `nova_order_items`, `nova_worker_heartbeats`, `nova_sandbox_state`, `nova_recovery_operations`, `nova_telemetry_counters`, and `nova_webhook_deliveries`.

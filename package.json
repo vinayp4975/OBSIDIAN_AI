@@ -22,10 +22,10 @@
     "db:status": "powershell -ExecutionPolicy Bypass -File database/scripts/status-postgres.ps1",
     "db:backup": "powershell -ExecutionPolicy Bypass -File database/scripts/backup-postgres.ps1",
     "db:seed": "backend\\.venv\\Scripts\\python.exe database/seeds/dev_seed.py",
-    "demo:setup": "backend\\.venv\\Scripts\\python.exe demo-environment/scripts/setup_db.py && npm install --prefix demo-environment/frontend",
-    "demo:dev": "concurrently --names \"NOVA-API,NOVA-INT,NOVA-WRK,NOVA-WEB\" --prefix-colors \"green,yellow,blue,cyan\" \"backend\\.venv\\Scripts\\python.exe demo-environment/backend/app/main.py\" \"backend\\.venv\\Scripts\\python.exe demo-environment/integration/main.py\" \"backend\\.venv\\Scripts\\python.exe demo-environment/worker/worker.py\" \"npm --prefix demo-environment/frontend run dev\"",
-    "demo:check": "backend\\.venv\\Scripts\\python.exe -m compileall -q demo-environment/backend demo-environment/integration demo-environment/worker && npm --prefix demo-environment/frontend run typecheck && npm --prefix demo-environment/frontend run build",
-    "demo:test": "backend\\.venv\\Scripts\\python.exe -m pytest demo-environment/tests"
+    "demo:setup": "powershell -NoProfile -Command \"$d = if ($env:NOVA_STORE_DIR) { $env:NOVA_STORE_DIR } else { Join-Path (Split-Path -Parent $PWD) 'DEMO TEST - [NOVA STORE]' }; npm --prefix $d run setup\"",
+    "demo:dev": "powershell -NoProfile -Command \"$d = if ($env:NOVA_STORE_DIR) { $env:NOVA_STORE_DIR } else { Join-Path (Split-Path -Parent $PWD) 'DEMO TEST - [NOVA STORE]' }; npm --prefix $d run dev\"",
+    "demo:check": "powershell -NoProfile -Command \"$d = if ($env:NOVA_STORE_DIR) { $env:NOVA_STORE_DIR } else { Join-Path (Split-Path -Parent $PWD) 'DEMO TEST - [NOVA STORE]' }; npm --prefix $d run check\"",
+    "demo:test": "powershell -NoProfile -Command \"$d = if ($env:NOVA_STORE_DIR) { $env:NOVA_STORE_DIR } else { Join-Path (Split-Path -Parent $PWD) 'DEMO TEST - [NOVA STORE]' }; npm --prefix $d run test\""
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
