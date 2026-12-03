@@ -62,7 +62,7 @@ def deliver_obsidian_webhook(
     for attempt in range(1, 3):  # Bounded 2 attempts
         record.attempts = attempt
         try:
-            with httpx.Client(timeout=3.0) as client:
+            with httpx.Client(timeout=3.0, trust_env=False) as client:
                 resp = client.post(url, json=payload, headers=headers)
                 if resp.status_code in {200, 202}:
                     record.status = "delivered"
@@ -100,7 +100,7 @@ def deliver_obsidian_log(
         "logged_at": datetime.now(timezone.utc).isoformat(),
     }
     try:
-        with httpx.Client(timeout=3.0) as client:
+        with httpx.Client(timeout=3.0, trust_env=False) as client:
             resp = client.post(
                 url,
                 json=payload,

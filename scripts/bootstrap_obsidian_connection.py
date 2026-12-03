@@ -19,12 +19,14 @@ def bootstrap_connection() -> None:
     rec_tok = env.get("NOVA_INTEGRATION_RECOVERY_TOKEN", "nova_rec_local_dev_token")
     sim_tok = env.get("NOVA_SIMULATOR_TOKEN", "nova_sim_local_dev_token")
 
-    with httpx.Client(timeout=10.0) as client:
+    with httpx.Client(timeout=10.0, trust_env=False) as client:
         # 1. Establish authorized Client Admin dev session (Development Access Mode)
         sess = client.post(f"{obs_api}/auth/dev-session", json={"workspace": "client"})
         if sess.status_code != 200:
             raise RuntimeError(f"Failed to establish dev session: {sess.status_code} {sess.text}")
-        csrf = client.cookies.get("obsidian_csrf", "")
+        csrf_resp = client.get(f"{obs_api}/auth/csrf")
+        csrf_resp.raise_for_status()
+        csrf = csrf_resp.json()["data"]["csrf_token"]
         headers = {"X-CSRF-Token": csrf}
 
         # 2. Test Advanced Connect against NOVA STORE Integration Service (port 8001)

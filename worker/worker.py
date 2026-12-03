@@ -94,7 +94,7 @@ def _post_heartbeat_to_obsidian(*, pending_count: int, processed_total: int) -> 
         },
     }
     try:
-        with httpx.Client(timeout=3.0) as client:
+        with httpx.Client(timeout=3.0, trust_env=False) as client:
             resp = client.post(
                 url,
                 json=payload,
