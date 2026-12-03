@@ -200,6 +200,15 @@ class InvestigationScheduler:
                     db.rollback()
                     logger.exception("Error processing controlled execution worker cycle")
 
+                try:
+                    from app.verification.verification_engine import run_verification_worker_cycle
+
+                    run_verification_worker_cycle(db)
+                    db.commit()
+                except Exception:
+                    db.rollback()
+                    logger.exception("Error processing independent verification worker cycle")
+
                 return {"queued": queued_count, "processed": processed}
             except Exception:
                 if owns_session:

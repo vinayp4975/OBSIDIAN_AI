@@ -133,14 +133,42 @@ def get_dashboard_summary(
         for iso_day, label in day_order
     ]
 
-    # Real recovery execution & verification counts (no fabricated data)
-    exec_stmt = select(func.count(Execution.id)).join(Incident, Incident.id == Execution.incident_id).where(*incident_filter)
+    # Real recovery execution & verified automation metrics (no fabricated data)
+    exec_stmt = (
+        select(func.count(Execution.id))
+        .join(Incident, Incident.id == Execution.incident_id)
+        .where(*incident_filter, Execution.is_rollback.is_(False))
+    )
     executed_count = int(db.scalar(exec_stmt) or 0)
+
+    determinate_statuses = [
+        VerificationStatus.VERIFIED.value,
+        VerificationStatus.PARTIALLY_RECOVERED.value,
+        VerificationStatus.FAILED.value,
+        VerificationStatus.UNSTABLE.value,
+    ]
+    det_stmt = (
+        select(func.count(VerificationResult.id))
+        .join(Incident, Incident.id == VerificationResult.incident_id)
+        .join(Execution, Execution.id == VerificationResult.execution_id)
+        .where(
+            *incident_filter,
+            Execution.is_rollback.is_(False),
+            VerificationResult.verification_status.in_(determinate_statuses),
+        )
+    )
+    determinate_count = int(db.scalar(det_stmt) or 0)
 
     verified_stmt = (
         select(func.count(VerificationResult.id))
         .join(Incident, Incident.id == VerificationResult.incident_id)
-        .where(*incident_filter, VerificationResult.verification_status == VerificationStatus.VERIFIED.value)
+        .join(Execution, Execution.id == VerificationResult.execution_id)
+        .where(
+            *incident_filter,
+            Execution.is_rollback.is_(False),
+            VerificationResult.verification_status == VerificationStatus.VERIFIED.value,
+            VerificationResult.recovery_attribution == "obsidian_executed_recovery",
+        )
     )
     successful_count = int(db.scalar(verified_stmt) or 0)
 
@@ -150,8 +178,8 @@ def get_dashboard_summary(
     escalated_count = int(db.scalar(escalated_stmt) or 0)
 
     automation_rate: Optional[float] = None
-    if executed_count > 0:
-        automation_rate = round((successful_count / executed_count) * 100.0, 1)
+    if determinate_count > 0:
+        automation_rate = round((successful_count / determinate_count) * 100.0, 1)
 
     # Real MTTR from verified resolved incidents
     resolved_rows = db.execute(

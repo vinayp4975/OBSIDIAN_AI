@@ -18,6 +18,7 @@ from app.api.routes.runbooks import router as runbooks_router
 from app.api.routes.safety import router as safety_router
 from app.api.routes.services import router as services_router
 from app.api.routes.system import router as system_router
+from app.api.routes.verifications import router as verifications_router
 from app.config.settings import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.middleware import configure_middleware
@@ -66,6 +67,7 @@ def create_app() -> FastAPI:
     application.include_router(recovery_plans_router, prefix="/api")
     application.include_router(safety_router, prefix="/api")
     application.include_router(executions_router, prefix="/api")
+    application.include_router(verifications_router, prefix="/api")
     application.include_router(dev_fixtures_router, prefix="/api")
 
     return application

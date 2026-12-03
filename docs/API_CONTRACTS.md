@@ -121,3 +121,10 @@ All operational, client-management, and state-changing endpoints require an auth
 - `POST /api/v1/executions/{execution_id}/rollback` — Controlled rollback for eligible reversible sandbox executions (`CLIENT_ADMIN` only, `X-CSRF-Token`)
 - `GET /api/v1/executions/budgets/status` — Active execution counts, concurrency limits, and persistent circuit breaker states (`200`)
 - `POST /api/v1/dev/test-target/mock-client/recover` & `GET .../recover/status/{idempotency_key}` — Controlled Stage 7 local sandbox fixture (disabled in production)
+
+### Stage 8 Verification & Escalation Endpoints (`/api/v1`)
+- `GET /api/v1/verifications` — List verification runs scoped to the caller's organization
+- `GET /api/v1/verifications/metrics/summary` — Verification & escalation summary metrics (including verified recovery attribution and `automation_success_rate`)
+- `GET /api/v1/verifications/{id}` — Retrieve detailed verification state, check outcomes, stabilization progress, and before/after comparison
+- `POST /api/v1/incidents/{id}/verifications/start` — Start or retrieve an active independent verification run for an incident
+- `POST /api/v1/verifications/{id}/reassess` — Trigger immediate reassessment of an active verification against fresh observations

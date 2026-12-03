@@ -8,13 +8,12 @@ OBSIDIAN AI is a modular monolith platform designed to detect infrastructure inc
 
 ## Current Status
 
-**Stage 7 — Controlled Autonomous Recovery, Safe Execution Orchestration & Rollback**
+**Stage 8 — Independent Recovery Verification, Intelligent Escalation & Recurrence Detection**
 
 Implemented and verified:
-- Centralized Action Registry (`app/execution/action_registry.py`) restricting execution strictly to registered `ALLOWED_ACTION_KEYS` and distinguishing read-only checks from mutating sandbox actions
-- Restricted Client API Recovery Adapter (`app/execution/client_adapter.py`) with SSRF allowlist validation, bounded timeouts, idempotency headers, status reconciliation, and controlled sandbox fixture (`/api/v1/dev/test-target/mock-client/recover`)
-- Transaction-safe execution reservation (`app/execution/engine.py`), step-by-step execution with pre-step pause/takeover/authorization re-checks, bounded transient retries, uncertain outcome handling, persistent circuit breaker (`circuit_breaker.py`), restart reconciliation, controlled rollback, and Stage 8 verification handoff (`awaiting_verification`; never auto-resolves incidents)
-- Client Admin Execution Timeline & Rollback UI (`ExecutionTimelinePanel.tsx`, `/client/recovery`, `/client/agent-control`)
+- Predefined read-only Verification Check Registry (`app/verification/check_registry.py`) and Independent Verification Engine (`app/verification/verification_engine.py`) requiring fresh post-recovery observations, distinct-observation stabilization (`3` healthy observations), dependency checks, and before-and-after comparisons before resolving incidents
+- False-recovery prevention, `partially_recovered` / `unstable` / `inconclusive` / `failed` classification, automatic escalation (`escalate_incident`), rollback verification without falsely resolving incidents, and natural/human-reported recovery attribution
+- 30-minute incident recurrence detection (`app/detection/deduplication.py`), verified Automation Success Rate & MTTR KPIs (`dashboard.py`, `verifications.py`), and `VerificationPanel.tsx` in Client Admin `/client/recovery`
 
 ## Technology Stack
 

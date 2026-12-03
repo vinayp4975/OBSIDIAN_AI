@@ -1434,4 +1434,183 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
       expect(screen.getByRole('button', { name: /Execute Rollback/i })).toBeInTheDocument();
     });
   });
+
+  it('renders Stage 8 Independent Verification tab with checks, before/after comparison, and stabilization status', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'u-s8',
+                  email: 'client@alpha.local',
+                  display_name: 'Alpha Client',
+                  role: 'CLIENT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [{ id: 'org-1', org_key: 'alpha-corp', name: 'Alpha Corp', is_active: true }],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { csrf_token: 'csrf-s8' } }) };
+        }
+        if (url.includes('/v1/recovery-plans') && !url.includes('/history')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                items: [
+                  {
+                    incident_id: 'inc-s8',
+                    incident_number: 'INC-8010',
+                    title: 'Sandbox Web Verified',
+                    category: 'availability',
+                    severity: 'high',
+                    priority_score: 75,
+                    priority_band: 'P1',
+                    service_id: 'svc-s8',
+                    service_name: 'Sandbox Web',
+                    service_type: 'application',
+                    investigation_status: 'completed',
+                    recovery_plan: {
+                      id: 'plan-s8',
+                      organization_id: 'org-1',
+                      environment_id: 'env-1',
+                      service_id: 'svc-s8',
+                      incident_id: 'inc-s8',
+                      investigation_id: null,
+                      investigation_revision: 1,
+                      runbook_id: 'rb-1',
+                      runbook_version: 1,
+                      plan_revision: 1,
+                      status: 'ready_for_safety_evaluation',
+                      strategy_summary: 'Web Application Availability Recovery (v1)',
+                      estimated_duration_seconds: 60,
+                      risk_level: 'medium',
+                      readiness_score: 95,
+                      estimated_impact: 'Brief restart',
+                      rollback_available: true,
+                      rollback_status: 'available',
+                      duration_source: 'configured_estimate',
+                      content_hash: 'hash-s8',
+                      is_active: true,
+                      plan_data: {
+                        selected_candidate: { runbook_name: 'Web Application Availability Recovery' },
+                        candidates: [],
+                        strategy_comparison: [],
+                        duration_estimate: { label: '30–120s' },
+                        historical_recovery: { verified_count: 1, failed_count: 0, message: '1 verified' },
+                      },
+                      created_at: new Date().toISOString(),
+                      updated_at: new Date().toISOString(),
+                    },
+                    safety_decision: null,
+                  },
+                ],
+                total: 1,
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/verifications')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                items: [
+                  {
+                    id: 'vr-1',
+                    organization_id: 'org-1',
+                    environment_id: 'env-1',
+                    service_id: 'svc-s8',
+                    incident_id: 'inc-s8',
+                    execution_id: 'exe-1',
+                    verification_status: 'verified',
+                    verification_score: 100,
+                    recovery_attribution: 'obsidian_executed_recovery',
+                    stabilization_required_count: 3,
+                    stabilization_observed_count: 3,
+                    stabilization_started_at: new Date().toISOString(),
+                    last_observation_at: new Date().toISOString(),
+                    verification_deadline: null,
+                    is_active: false,
+                    summary: 'Recovery independently verified after 3 distinct healthy observation(s).',
+                    result_data: {
+                      checks: [
+                        {
+                          check_id: 'http_availability',
+                          name: 'HTTP Availability',
+                          expected_condition: 'HTTP 2xx',
+                          actual_observation: 'Health check status: healthy',
+                          evidence_timestamp: new Date().toISOString(),
+                          evidence_source: 'http',
+                          mandatory: true,
+                          result: 'pass',
+                        },
+                      ],
+                      before_after: {
+                        before: { health_status: 'unreachable', response_time_ms: null, timestamp: new Date().toISOString() },
+                        after: { health_status: 'healthy', response_time_ms: 42, timestamp: new Date().toISOString() },
+                      },
+                      timeline: [{ timestamp: new Date().toISOString(), event: 'recovery_verified', detail: 'Verified 3/3' }],
+                    },
+                    started_at: new Date().toISOString(),
+                    completed_at: new Date().toISOString(),
+                  },
+                ],
+                total: 1,
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ success: true, data: { items: [], total: 0 } }) };
+      }),
+    );
+
+    renderWithAuth(['/client/recovery']);
+    await waitFor(() => {
+      expect(screen.getByText('INC-8010')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Verification \(1\)/i })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Verification \(1\)/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Coverage: 100\/100/i)).toBeInTheDocument();
+      expect(screen.getByText(/HTTP Availability/i)).toBeInTheDocument();
+      expect(screen.getByText(/Before Recovery/i)).toBeInTheDocument();
+    });
+  });
 });

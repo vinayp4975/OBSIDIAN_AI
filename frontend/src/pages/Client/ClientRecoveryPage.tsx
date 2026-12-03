@@ -4,6 +4,7 @@ import {
   AlertCircle,
   BookOpenCheck,
   CheckCircle2,
+  CheckSquare,
   Eye,
   FlaskConical,
   GitBranch,
@@ -16,6 +17,7 @@ import {
 import { PageShell } from '../../components/common/PageShell';
 import { ExecutionTimelinePanel } from '../../components/execution/ExecutionTimelinePanel';
 import { WhatIfVisualizer } from '../../components/recovery/WhatIfVisualizer';
+import { VerificationPanel } from '../../components/verification/VerificationPanel';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -24,6 +26,12 @@ import {
   listExecutions,
   rollbackExecution,
 } from '../../services/executionService';
+import {
+  listVerifications,
+  reassessVerification,
+  startIncidentVerification,
+  VerificationResultItem,
+} from '../../services/verificationService';
 import {
   evaluateRecoveryPlan,
   getRecoveryPlanHistory,
@@ -50,12 +58,13 @@ export function ClientRecoveryPage() {
   const [safetyDecision, setSafetyDecision] = useState<SafetyDecisionItem | null>(null);
   const [history, setHistory] = useState<RecoveryPlanItem[]>([]);
   const [executions, setExecutions] = useState<ExecutionItem[]>([]);
+  const [verifications, setVerifications] = useState<VerificationResultItem[]>([]);
   const [selectedRunbookId, setSelectedRunbookId] = useState<string | null>(null);
   const [whatIfOverride, setWhatIfOverride] = useState<{
     what_if_simulation: WhatIfSimulationResult;
     dry_run_preview: RecoveryPlanItem['plan_data']['dry_run_preview'];
   } | null>(null);
-  const [activeTab, setActiveTab] = useState<'what_if' | 'comparison' | 'dry_run' | 'execution' | 'history'>('what_if');
+  const [activeTab, setActiveTab] = useState<'what_if' | 'comparison' | 'dry_run' | 'execution' | 'verification' | 'history'>('what_if');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +119,9 @@ export function ClientRecoveryPage() {
     void listExecutions(activeOrgId, selectedRow.incident_id)
       .then((res) => setExecutions(res.items))
       .catch(() => setExecutions([]));
+    void listVerifications(activeOrgId, selectedRow.incident_id)
+      .then((res) => setVerifications(res.items))
+      .catch(() => setVerifications([]));
   }, [selectedRow, activeOrgId]);
 
   async function handleSaveOrReassess(force: boolean) {
@@ -399,6 +411,7 @@ export function ClientRecoveryPage() {
                   { key: 'comparison', label: 'Compare Strategies', icon: BookOpenCheck },
                   { key: 'dry_run', label: 'Preview Recovery Plan', icon: Eye },
                   { key: 'execution', label: `Execution (${executions.length})`, icon: Play },
+                  { key: 'verification', label: `Verification (${verifications.length})`, icon: CheckSquare },
                   { key: 'history', label: `Revision History (${history.length})`, icon: History },
                 ].map((tab) => {
                   const Icon = tab.icon;
@@ -581,6 +594,49 @@ export function ClientRecoveryPage() {
                         setExecutions(exRes.items);
                       } catch (err) {
                         setError(err instanceof Error ? err.message : 'Rollback failed');
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'verification' && (
+                <div className="rounded-2xl border border-[#E5E7EB]/80 bg-[#FFFFFF] p-5 shadow-xs space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#111827]">Independent Recovery Verification</h3>
+                    <p className="text-xs text-[#64748B]">
+                      Evaluates fresh independent observations, dependency recovery, and stabilization before resolving incidents.
+                    </p>
+                  </div>
+                  <VerificationPanel
+                    verifications={verifications}
+                    busy={busy}
+                    onStartVerification={async () => {
+                      if (!selectedRow) return;
+                      setBusy(true);
+                      setError(null);
+                      try {
+                        await startIncidentVerification(selectedRow.incident_id);
+                        const vRes = await listVerifications(activeOrgId, selectedRow.incident_id);
+                        setVerifications(vRes.items);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Failed to start verification');
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    onReassess={async (vrId) => {
+                      setBusy(true);
+                      setError(null);
+                      try {
+                        await reassessVerification(vrId);
+                        const vRes = await listVerifications(activeOrgId, selectedRow.incident_id);
+                        setVerifications(vRes.items);
+                        await loadQueue(true);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Failed to reassess verification');
                       } finally {
                         setBusy(false);
                       }

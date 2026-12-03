@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
-from sqlalchemy import func, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.detection.priority_engine import compute_priority_score, priority_band_for_score
@@ -218,6 +218,47 @@ def upsert_detected_incident(
         message=f"Detected by {detection_source} ({priority_band} · {severity.value}). {sev_explanation}",
         fingerprint=f"incident_detected:{incident.id}",
     )
+
+    # Stage 8 Recurrence Detection: check for prior verified-resolved incident with same dedup_key within 30m
+    recurrence_cutoff = now - timedelta(minutes=30)
+    prev_resolved = db.scalar(
+        select(Incident)
+        .where(
+            Incident.deduplication_key == dedup_key,
+            Incident.status == IncidentStatus.RESOLVED.value,
+            Incident.resolved_at.is_not(None),
+            Incident.resolved_at >= recurrence_cutoff,
+            Incident.id != incident.id,
+        )
+        .order_by(desc(Incident.resolved_at))
+        .limit(1)
+    )
+    if prev_resolved is not None:
+        incident.recurrence_of_incident_id = prev_resolved.id
+        incident.recurrence_count = (prev_resolved.recurrence_count or 0) + 1
+        db.add(
+            IncidentEvent(
+                incident_id=incident.id,
+                event_type="incident_recurrence_detected",
+                actor_type="system",
+                actor_id="recurrence_detector",
+                title=f"Recurrence of {prev_resolved.incident_number}",
+                description=f"Returned within 30m of verified resolution ({prev_resolved.incident_number}).",
+                event_data={"previous_incident_id": str(prev_resolved.id), "recurrence_count": incident.recurrence_count},
+            )
+        )
+        if incident.organization_id is not None:
+            emit_notification(
+                db,
+                organization_id=incident.organization_id,
+                incident_id=incident.id,
+                environment_id=incident.environment_id,
+                category="incident_recurrence",
+                severity="high",
+                title=f"{incident.incident_number}: Recurrence of {prev_resolved.incident_number}",
+                message=f"Condition returned after verified resolution of {prev_resolved.incident_number}.",
+                fingerprint=f"recurrence:{incident.id}:{prev_resolved.id}",
+            )
     return incident, True
 
 

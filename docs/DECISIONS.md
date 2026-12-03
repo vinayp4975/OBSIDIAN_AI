@@ -83,3 +83,12 @@
   3. **Persistent Circuit Breaker:** `InfrastructureConnection` tracks `circuit_state` (`closed`/`open`/`half_open`) and opens after 3 consecutive failures (60s cooldown).
   4. **Stage 8 Verification Handoff:** Successful execution transitions `Execution.status` to `awaiting_verification` and `Incident.status` to `verifying` (never `resolved`), persisting `verification_handoff` for Stage 8.
 - **Rationale:** Prevents duplicate/unsafe mutations, contains failing integrations, and separates action completion from verified service health.
+
+## ADR-016: Independent Recovery Verification, Stabilization & Verified Metrics (Stage 8)
+- **Context:** Action completion does not prove infrastructure recovery. Resolving incidents on action response or stale telemetry creates false recovery and corrupts MTTR/automation metrics.
+- **Decision:**
+  1. **Fresh Deduplicated Observations:** `evaluate_verification` accepts only observations newer than `boundary_timestamp` and deduplicates by observation ID in `seen_observation_ids`.
+  2. **Stabilization & Reset:** Verified resolution requires `stabilization_observed_count >= 3` distinct healthy observations; any fresh unhealthy observation resets stabilization to `0` (`unstable`).
+  3. **Dependency & Attribution Separation:** Unhealthy hard dependencies yield `partially_recovered`; rollback verification does not resolve the original incident; natural/human recovery is attributed separately and excluded from `automation_success_rate` numerator.
+  4. **Stage 9 Integration Contract:** Stage 9 Demo IT Environment will emit independent `/health` probes, structured logs, and metrics through Advanced Connect so Stage 8 verifies genuine external app recovery end-to-end.
+- **Rationale:** Ensures closed-loop reliability, prevents false recovery, and keeps operational KPIs honest.

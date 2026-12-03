@@ -1,7 +1,14 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 7 — Controlled Autonomous Recovery, Safe Execution Orchestration & Rollback (Completed & Verified)
+**Current Stage:** Stage 8 — Independent Recovery Verification, Intelligent Escalation & Recurrence Detection (Completed & Verified)
 **Last Updated:** 2026-12-03
+
+## Completed Tasks (Stage 8)
+
+- Applied Alembic migration `0010_independent_recovery_verification` extending `verification_results` (`organization_id`, `environment_id`, `service_id`, `verification_score`, `recovery_attribution`, `stabilization_required_count`, `stabilization_observed_count`, `seen_observation_ids`, `verification_deadline`, `is_active`, `uq_verification_results_active_incident`, nullable `execution_id`) and `incidents` (`recurrence_of_incident_id`, `recurrence_count`, `recovery_attribution`, `escalation_reason`).
+- Implemented `VERIFICATION_CHECK_REGISTRY` (`check_registry.py`) and `verification_engine.py` (`start_or_get_verification`, `evaluate_verification`, `escalate_incident`, `run_verification_worker_cycle`) hooked into `InvestigationScheduler`.
+- Implemented 30-minute recurrence detection in `deduplication.py`, verified-only Automation Success Rate & MTTR calculations in `dashboard.py` & `verifications.py`, and `VerificationPanel.tsx` in `ClientRecoveryPage.tsx`.
+- Verified `28/28` Pytest tests and `11/11` Vitest tests passing.
 
 ## Completed Tasks (Stage 7)
 
@@ -71,9 +78,9 @@
 ## Verified Functionality
 
 - `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`: All passing (0 errors, 0 warnings).
-- `npm run test`: **27/27** Pytest backend tests + **10/10** Vitest frontend tests passing.
+- `npm run test`: **28/28** Pytest backend tests + **11/11** Vitest frontend tests passing.
 
 ## Deliberately Deferred Features
 
-- Stage 8 Independent Recovery Verification, Escalation & Recurrence Detection
-- Stages 9–10 Independent Demo IT Environment & Full Analytics
+- Stage 9 Separate Demo IT Environment & Failure Simulator
+- Stage 10 Audit, Analytics, Business Impact & Reporting

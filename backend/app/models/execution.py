@@ -223,21 +223,55 @@ class VerificationResult(Base):
     __tablename__ = "verification_results"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    environment_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("target_environments.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    service_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("services.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     incident_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("incidents.id", ondelete="CASCADE"),
         nullable=False,
     )
-    execution_id: Mapped[uuid.UUID] = mapped_column(
+    execution_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("executions.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
     )
     verification_status: Mapped[str] = mapped_column(
         String(40),
         nullable=False,
         default=VerificationStatus.PENDING.value,
     )
+    verification_score: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    recovery_attribution: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        default="obsidian_executed_recovery",
+        server_default="obsidian_executed_recovery",
+    )
+    stabilization_required_count: Mapped[int] = mapped_column(Integer, nullable=False, default=3, server_default="3")
+    stabilization_observed_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    stabilization_started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_observation_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    seen_observation_ids: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default="[]",
+    )
+    verification_deadline: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
     summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     result_data: Mapped[dict[str, Any]] = mapped_column(
         JSONB,
@@ -253,6 +287,15 @@ class VerificationResult(Base):
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
+        CheckConstraint("verification_score >= 0 AND verification_score <= 100", name="ck_verification_score_range"),
         Index("ix_verification_results_incident_id", "incident_id"),
         Index("ix_verification_results_execution_id", "execution_id"),
+        Index("ix_verification_results_organization_id", "organization_id"),
+        Index("ix_verification_results_status", "verification_status"),
+        Index(
+            "uq_verification_results_active_incident",
+            "incident_id",
+            unique=True,
+            postgresql_where="is_active = true",
+        ),
     )

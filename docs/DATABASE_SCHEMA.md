@@ -82,3 +82,8 @@ erDiagram
 - **`executions`:** Extended with `organization_id`, `environment_id`, `service_id`, `plan_revision`, `plan_content_hash`, `policy_revision`, `agent_mode`, `trigger_source`, `parent_execution_id`, `is_rollback`, `rollback_eligible`, `is_active`, `pre_action_state`, `authorization_snapshot`, `verification_handoff`, and partial unique index `uq_executions_active_incident`.
 - **`execution_steps`:** Extended with `title`, `idempotency_key`, `external_operation_id`, `duration_ms`, `dispatched`, `uncertain_outcome`.
 - **`infrastructure_connections`:** Extended with `circuit_state`, `consecutive_failures`, `circuit_opened_at`, `circuit_last_error`.
+
+### Stage 8 Schema Additions (`0010_independent_recovery_verification`)
+- **`VerificationStatus` enum (`app/models/enums.py`):** Extended with `partially_recovered`, `unstable`, and `inconclusive`.
+- **`verification_results` (`app/models/execution.py`):** Extended with `organization_id`, `environment_id`, `service_id`, `verification_score`, `recovery_attribution`, `stabilization_required_count`, `stabilization_observed_count`, `stabilization_started_at`, `last_observation_at`, `seen_observation_ids`, `verification_deadline`, `is_active`, partial unique index `uq_verification_results_active_incident`, and nullable `execution_id`.
+- **`incidents` (`app/models/incident.py`):** Extended with `recurrence_of_incident_id`, `recurrence_count`, `recovery_attribution`, and `escalation_reason`.

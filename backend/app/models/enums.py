@@ -165,7 +165,10 @@ class CheckType(str, Enum):
 class VerificationStatus(str, Enum):
     PENDING = "pending"
     VERIFIED = "verified"
+    PARTIALLY_RECOVERED = "partially_recovered"
     FAILED = "failed"
+    UNSTABLE = "unstable"
+    INCONCLUSIVE = "inconclusive"
     ESCALATED = "escalated"
 
 
