@@ -42,6 +42,14 @@ All operational, client-management, and state-changing endpoints require an auth
 - `POST /api/v1/services/{service_id}/dependencies` — Create dependency (`201`, `400` self-dependency, `409` duplicate)
 - `GET /api/v1/topology` — Registered services and dependency edges (`200`)
 
+## Monitoring, Telemetry & Detection (Stage 3)
+- `GET /api/v1/monitoring/status` — Engine status, interval, freshness (`PROJECT_ADMIN` full diagnostics; `CLIENT_ADMIN` org-scoped count)
+- `POST /api/v1/monitoring/cycle` — Manual cycle trigger (`PROJECT_ADMIN` + CSRF)
+- `GET /api/v1/services/{service_id}/monitoring` & `PUT /api/v1/services/{service_id}/monitoring` — Service collector config, maintenance mode, allowlist approval (`is_approved` requires `PROJECT_ADMIN`)
+- `GET /api/v1/services/{service_id}/health-checks`, `GET /api/v1/services/{service_id}/metrics`, `GET /api/v1/services/{service_id}/logs` — Org-scoped telemetry history
+- `POST /api/v1/telemetry/metrics` & `POST /api/v1/telemetry/logs` — Authenticated CSRF-protected ingestion with secret redaction & control-char sanitization
+- `GET /api/v1/incidents/{incident_id}/correlations` & `GET /api/v1/incidents/{incident_id}/priority-breakdown` — Related incidents & transparent 0–100 priority breakdown
+
 ## Incidents, Events & Evidence
 - `GET /api/v1/incidents` — Filters: `severity`, `status`, `category`, `service_id`, `source`, `include_seed`; Pagination & sorting
 - `POST /api/v1/incidents` — Manual incident creation (`201`, concurrency-safe `INC-XXXX`, auto `incident_created` event + audit event)
@@ -54,3 +62,17 @@ All operational, client-management, and state-changing endpoints require an auth
 ## Dashboard & Audit
 - `GET /api/v1/dashboard/summary` — Database-backed counts (`active_clients`, `total_services`, `active_incidents`, `severity_breakdown`, `incident_trend_7d`, `recovery_stats`, `recent_incidents`; unavailable metrics return `null`)
 - `GET /api/v1/audit/events` — Read-only paginated audit trail (filters: `entity_type`, `action`, `incident_id`)
+
+## Stage 3 Monitoring, Telemetry & Prioritization
+- `GET /api/v1/monitoring/status` — Scheduler diagnostics (`PROJECT_ADMIN`) or org-scoped monitoring summary (`CLIENT_ADMIN`) + `freshness_status`
+- `POST /api/v1/monitoring/cycle` — Manual monitoring cycle trigger (`PROJECT_ADMIN` + `X-CSRF-Token`)
+- `GET /api/v1/services/{service_id}/monitoring` — Service monitoring configuration (`200`)
+- `PUT /api/v1/services/{service_id}/monitoring` — Configure/pause/maintenance monitoring target (`X-CSRF-Token`, allowlist validated; `is_approved` restricted to `PROJECT_ADMIN`)
+- `GET /api/v1/services/{service_id}/health-checks` — Paginated health check history (`200`)
+- `GET /api/v1/services/{service_id}/metrics` — Paginated metrics + latest summary (`cpu_utilization`, `memory_utilization`, `response_latency`, `availability_pct`, `error_rate_pct`)
+- `GET /api/v1/services/{service_id}/logs` — Paginated structured logs (`level` filter)
+- `POST /api/v1/telemetry/metrics` — Authenticated org-scoped metric ingestion (`201`, `X-CSRF-Token`)
+- `POST /api/v1/telemetry/logs` — Authenticated org-scoped log ingestion with control-char sanitization & secret redaction (`201`, `X-CSRF-Token`)
+- `GET /api/v1/incidents/{incident_id}/correlations` — Related active incidents (`200`)
+- `GET /api/v1/incidents/{incident_id}/priority-breakdown` — Deterministic 0–100 priority score, band, and factor breakdown (`200`)
+- `GET /api/v1/dev/test-target/health` & `POST /api/v1/dev/test-target/mode` — Temporary local Stage 3 test fixture (disabled in production)

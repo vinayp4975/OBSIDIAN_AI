@@ -10,6 +10,12 @@ from app.models.base import Base
 from app.models.execution import Execution, ExecutionStep, HealthCheck, VerificationResult
 from app.models.incident import Evidence, Incident, IncidentEvent, incident_number_seq
 from app.models.investigation import Investigation
+from app.models.monitoring import (
+    IncidentCorrelation,
+    MetricSample,
+    MonitoringConfiguration,
+    ServiceLog,
+)
 from app.models.recovery import AgentPolicy, Approval, RecoveryPlan, Runbook, RunbookStep
 from app.models.service import Service, ServiceDependency
 from app.models.system_metadata import SystemMetadata
@@ -39,4 +45,8 @@ __all__ = [
     "HealthCheck",
     "VerificationResult",
     "AuditEvent",
+    "MonitoringConfiguration",
+    "MetricSample",
+    "ServiceLog",
+    "IncidentCorrelation",
 ]

@@ -111,3 +111,7 @@ export function apiPost<T>(path: string, body?: unknown, timeoutMs = frontendEnv
 export function apiPatch<T>(path: string, body?: unknown, timeoutMs = frontendEnv.requestTimeoutMs): Promise<T> {
   return request<T>('PATCH', path, body, timeoutMs);
 }
+
+export function apiPut<T>(path: string, body?: unknown, timeoutMs = frontendEnv.requestTimeoutMs): Promise<T> {
+  return request<T>('PUT', path, body, timeoutMs);
+}

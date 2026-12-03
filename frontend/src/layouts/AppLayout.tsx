@@ -19,6 +19,7 @@ export function AppLayout() {
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         systemStatus={systemState.status}
+        monitoring={systemState.monitoring}
         systemError={systemState.error}
       />
 

@@ -366,4 +366,107 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
     expect(screen.getByRole('button', { name: /Open Client Admin/i })).toBeInTheDocument();
   });
+
+  it('displays Monitoring active status when monitoring status is fresh with monitored services', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'u-cli-1',
+                  email: 'cli@alpha.local',
+                  display_name: 'Alpha Admin',
+                  role: 'CLIENT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [{ id: 'org-1', org_key: 'alpha', name: 'Alpha Corp', is_active: true }],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { csrf_token: 'c1' } }) };
+        }
+        if (url.includes('/v1/monitoring/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                enabled: true,
+                running: true,
+                interval_seconds: 10,
+                last_cycle_completed_at: new Date().toISOString(),
+                active_monitored_services: 2,
+                freshness_status: 'fresh',
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/topology')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { services: [], dependencies: [] } }) };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            success: true,
+            data: {
+              active_clients: 1,
+              total_services: 2,
+              total_incidents: 0,
+              active_incidents: 0,
+              critical_active_incidents: 0,
+              verified_resolved_incidents: 0,
+              seed_services_count: 0,
+              seed_incidents_count: 0,
+              service_health_distribution: { unknown: 0, healthy: 2, degraded: 0, unhealthy: 0, unreachable: 0 },
+              severity_breakdown: { critical: 0, high: 0, medium: 0, low: 0 },
+              incident_trend_7d: [],
+              recovery_stats: { executed: 0, successful: 0, escalated: 0 },
+              recent_incidents: [],
+              mttr_seconds: null,
+              automation_success_rate: null,
+              ai_accuracy: null,
+              metrics_status: 'unavailable_in_stage_2b',
+            },
+          }),
+        };
+      }),
+    );
+
+    renderWithAuth(['/client/overview']);
+    await waitFor(() => {
+      expect(screen.getByText('Monitoring active')).toBeInTheDocument();
+    });
+  });
 });

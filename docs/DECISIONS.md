@@ -35,3 +35,11 @@
 ## ADR-009: Temporary Local-Only Development Access Mode & Direct Workspace Routing
 - **Decision:** Provide an opt-in local-only development access mode (`APP_ENV=development` and `DEV_ACCESS_ENABLED=true`, disabled by default and rejected at startup in `production`) that issues standard HTTP-only + CSRF `AuthSession` cookies for seeded dev identities (`dev-admin@obsidian.local` / `dev-client@obsidian.local`) via `POST /api/v1/auth/dev-session` on loopback interfaces.
 - **Rationale:** Accelerates Stage 3–11 development and testing across `/`, `/admin`, and `/client` without weakening backend authorization, organization isolation, or audit logging. Simultaneous Admin and Client sessions in one browser require separate browser profiles due to shared `obsidian_session` cookies. Mandatory removal/disabling is enforced as a Stage 12 release gate.
+
+## ADR-010: In-Process Background Monitoring Scheduler with PostgreSQL Advisory Lock
+- **Decision:** Run `MonitoringScheduler` inside the FastAPI lifespan using `asyncio`, bounded `asyncio.Semaphore`, and PostgreSQL `pg_try_advisory_lock(84729103)` rather than introducing Celery/Redis/Prometheus.
+- **Rationale:** Keeps the modular monolith lightweight for hackathon deployment, prevents duplicate schedulers during Uvicorn `--reload`, isolates per-service collector exceptions, and stores bounded 7-day telemetry directly in PostgreSQL 18.
+
+## ADR-010: Single-Leader Background Monitoring & Deterministic Heuristic Scoring
+- **Decision:** Run a lightweight in-process `MonitoringScheduler` guarded by a PostgreSQL advisory lock (`84729103`) and `asyncio.Lock` rather than Celery/Redis/Prometheus, enforce `MONITORING_ALLOWED_HOSTS` SSRF allowlisting on all collectors, and keep severity/priority scoring (`0–100`) deterministic and explainable without LLM calls.
+- **Rationale:** Preserves modular monolith simplicity, prevents duplicate schedulers under Uvicorn reload, protects internal networks, and ensures Stage 4 AI investigation builds on auditable, evidence-backed incident records.

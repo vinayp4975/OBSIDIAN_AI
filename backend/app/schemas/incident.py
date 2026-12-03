@@ -48,6 +48,14 @@ class IncidentResponse(BaseModel):
     status: IncidentStatus
     primary_service_id: Optional[uuid.UUID]
     correlation_group_id: Optional[uuid.UUID]
+    detection_source: Optional[str] = None
+    detection_rule: Optional[str] = None
+    deduplication_key: Optional[str] = None
+    occurrence_count: int = 1
+    first_observed_at: Optional[datetime] = None
+    last_observed_at: Optional[datetime] = None
+    severity_explanation: Optional[str] = None
+    priority_breakdown: dict[str, Any] = Field(default_factory=dict)
     is_seed: bool
     detected_at: datetime
     resolved_at: Optional[datetime]

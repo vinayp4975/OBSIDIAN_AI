@@ -20,6 +20,11 @@ OBSIDIAN AI is structured as a **modular monolith** with four clearly separated 
 - **Authentication & RBAC:** Argon2id password hashing (`app/core/security.py`), HTTP-only `obsidian_session` cookies with SHA-256 hashed tokens in `auth_sessions`, `X-CSRF-Token` validation, sliding-window login rate limiting, and FastAPI role/organization guards (`app/core/auth.py`, `app/services/org_scope.py`)
 - **Workspaces:** Shared React + FastAPI codebase serving `/login`, `/admin/*` (`PROJECT_ADMIN`), and `/client/*` (`CLIENT_ADMIN`) with strict server-side organization isolation
 - **Operational Services:** Atomic audit event recording with sensitive-key redaction (`app/services/audit_service.py`) and deterministic incident lifecycle transition enforcement (`app/services/incident_lifecycle.py`)
+- **Monitoring & Detection Pipeline (Stage 3):**
+  - `app/monitoring/scheduler.py` — Independent background `MonitoringScheduler` with PostgreSQL advisory lock (`84729103`), `asyncio.Lock` overlap guard, bounded concurrency (`5`), and `10s` interval
+  - `app/monitoring/collectors/` — `HttpServiceCollector`, `DatabaseServiceCollector`, `WorkerHeartbeatCollector` with `MONITORING_ALLOWED_HOSTS` allowlist SSRF validation
+  - `app/monitoring/health_evaluator.py` & `metrics_processor.py` — Failure/recovery hysteresis (`3`/`2`), availability stats (only when `>= 3` samples), and 7-day retention cleanup (preserving `evidence` and `audit_events`)
+  - `app/detection/` — `detection_engine.py`, `severity_engine.py`, `priority_engine.py` (0–100 `P0–P3`), `deduplication.py`, and cycle-safe `correlation.py`
 - **Future Module Boundaries:**
   - `app/integrations/ai/contracts.py` — Provider-independent `AiProviderAdapter` protocol
   - `app/integrations/target_system/contracts.py` — `TargetSystemAdapter` protocol for the future independent Demo IT Environment
@@ -37,3 +42,11 @@ OBSIDIAN AI is structured as a **modular monolith** with four clearly separated 
 1. **AI Advisory Only:** Future AI integrations (Gemini / OpenAI) will produce structured investigation outputs via Pydantic schemas.
 2. **Deterministic Safety Gate:** All authorization, blast-radius thresholds, and execution approvals are enforced deterministically in Python backend policies—never delegated to LLM output.
 3. **Target Environment Isolation:** The future Demo IT Environment will run as a separate service with its own database.
+
+## 6. Stage 3 Monitoring, Detection & Prioritization Architecture
+
+- **Scheduler (`app/monitoring/scheduler.py`):** Runs in FastAPI lifespan with `asyncio.Lock` overlap prevention, PostgreSQL advisory leader lock (`84729103`) to prevent duplicate schedulers under Uvicorn reload/multi-worker, bounded concurrency (`MONITORING_MAX_CONCURRENT_CHECKS=5`), per-service exception isolation, and configurable `MONITORING_INTERVAL_SECONDS=10`.
+- **Collectors (`app/monitoring/collectors/`):** `HttpServiceCollector`, `DatabaseServiceCollector`, and `WorkerHeartbeatCollector` emit `CollectorObservation` records. Targets must be approved (`is_approved=True`) and match `MONITORING_ALLOWED_HOSTS` (SSRF protection).
+- **Health & Metrics (`health_evaluator.py`, `metrics_processor.py`):** Hysteresis (`failure_threshold=3`, `recovery_threshold=2`), grace period, maintenance suppression, honest `Unavailable` reporting when telemetry is absent, and 7-day retention on raw `health_checks`, `metric_samples`, and `service_logs` (preserving `evidence` and `audit_events`).
+- **Detection & Prioritization (`app/detection/`):** Evaluates 6 detection categories + log-based security anomalies, deduplicates via deterministic `deduplication_key` + partial unique index `uq_incidents_active_dedup_key`, correlates via cycle-safe BFS over `service_dependencies`, and computes explainable `severity_explanation` + 0–100 `priority_breakdown` (`P0`–`P3`).
+- **Stage 4 / Stage 8 / Stage 9 Contracts:** Stage 4 reads `Incident`, `Evidence`, `IncidentCorrelation`, `MetricSample`, and `ServiceLog` without re-collecting raw probes; Stage 8 independently verifies recovery before transitioning `detected` -> `resolved`; Stage 9 replaces `/api/v1/dev/test-target/*` with the isolated Demo IT Environment.

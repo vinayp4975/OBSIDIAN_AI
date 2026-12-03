@@ -53,7 +53,11 @@ export interface ServiceItem {
   environment: string;
   criticality: 'low' | 'medium' | 'high' | 'critical';
   health_status: 'unknown' | 'healthy' | 'degraded' | 'unhealthy' | 'unreachable';
+  monitoring_status?: string;
+  consecutive_failures?: number;
+  consecutive_successes?: number;
   last_checked_at: string | null;
+  last_health_transition_at?: string | null;
   metadata: Record<string, unknown>;
   is_active: boolean;
   is_seed: boolean;

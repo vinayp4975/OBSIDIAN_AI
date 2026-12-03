@@ -61,6 +61,19 @@ class Incident(Base):
         nullable=True,
     )
     correlation_group_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
+    detection_source: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
+    detection_rule: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    deduplication_key: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    occurrence_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    first_observed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_observed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    severity_explanation: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    priority_breakdown: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
     is_seed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     detected_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

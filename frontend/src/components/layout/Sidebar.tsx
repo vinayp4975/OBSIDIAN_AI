@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Crown, Shield, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { getNavigationForRole } from '../../config/navigation';
 import { useAuth } from '../../context/AuthContext';
+import type { MonitoringStatusData } from '../../services/monitoringService';
 import type { SystemStatusData } from '../../types/system';
 
 interface SidebarProps {
@@ -10,6 +11,7 @@ interface SidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
   systemStatus: SystemStatusData | null;
+  monitoring?: MonitoringStatusData | null;
   systemError: string | null;
 }
 
@@ -19,6 +21,7 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
   systemStatus,
+  monitoring,
   systemError,
 }: SidebarProps) {
   const { user, organizations } = useAuth();
@@ -29,6 +32,15 @@ export function Sidebar({
     !systemError &&
     systemStatus?.backend.status === 'healthy' &&
     systemStatus?.database.status === 'healthy';
+  const clientStatusLabel = !isOperational
+    ? systemError
+      ? 'Backend disconnected'
+      : 'System degraded'
+    : monitoring && monitoring.active_monitored_services > 0
+      ? monitoring.freshness_status === 'fresh'
+        ? 'Monitoring active'
+        : 'Observations stale'
+      : 'Awaiting monitors';
 
   const navContent = (isMobile: boolean) => (
     <div className="flex h-full flex-col bg-[#FFFFFF]">
@@ -140,7 +152,7 @@ export function Sidebar({
               {isOperational
                 ? user?.role === 'PROJECT_ADMIN'
                   ? 'All systems operational'
-                  : 'Infrastructure connected'
+                  : clientStatusLabel
                 : systemError
                   ? 'Backend disconnected'
                   : 'Dependency degraded'}

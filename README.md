@@ -8,15 +8,14 @@ OBSIDIAN AI is a modular monolith platform designed to detect infrastructure inc
 
 ## Current Status
 
-**Stage 1A — Basic Project Structure, FastAPI Backend Migration & Local Hard Disk PostgreSQL**
+**Stage 3 — Monitoring, Incident Detection & Intelligent Prioritization**
 
 Implemented and verified:
-- React 19 + Vite + TypeScript + Tailwind CSS v4 dark-mode operations shell with 7 navigation routes
-- Python 3.12 + FastAPI + Uvicorn modular backend with Argon2id password hashing, HTTP-only session cookies, CSRF protection, and role-based access control (`PROJECT_ADMIN` / `CLIENT_ADMIN`)
-- Dedicated standalone PostgreSQL 18 instance stored inside the project at `database/data/` (port `5433`, database `obsidian_ai`, backups in `database/backups/`)
-- SQLAlchemy 2.0 + Psycopg 3 + Alembic migrations (`0001_initial_foundation`)
-- Live frontend-to-backend connectivity and readiness reporting (`/api/health`, `/api/ready`, `/api/v1/system/status`)
-- Automated tests: Pytest + HTTPX (backend) and Vitest + Testing Library (frontend)
+- Background Python monitoring scheduler (`app/monitoring/scheduler.py`) with PostgreSQL advisory leader lock, bounded concurrency (`5`), `10s` default interval, and clean FastAPI lifespan startup/shutdown
+- Authorized HTTP/API, PostgreSQL (`SELECT 1`), and Worker Heartbeat collectors with `MONITORING_ALLOWED_HOSTS` SSRF allowlist validation
+- False-positive prevention (grace period, consecutive failure threshold `3`, recovery hysteresis `2`, maintenance suppression) and transaction-safe incident deduplication (`uq_incidents_active_dedup_key`)
+- Cycle-safe dependency-aware incident correlation, explainable severity classification, deterministic `0–100` priority scoring (`P0`–`P3`), and 7-day raw monitoring retention (preserving incident evidence & audit events)
+- Live `5s` authenticated dashboard polling, service telemetry/config/logs drawer, incident priority breakdown & correlation drawer, and Project Admin monitoring diagnostics
 
 ## Technology Stack
 

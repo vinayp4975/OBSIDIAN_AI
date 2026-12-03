@@ -17,6 +17,7 @@ import { Drawer } from '../../components/ui/Drawer';
 import { ErrorState, SkeletonCard } from '../../components/ui/EmptyErrorStates';
 import { StatusBadge, type BadgeTone } from '../../components/ui/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
+import { usePolling } from '../../hooks/usePolling';
 import type { AppOutletContext } from '../../layouts/AppLayout';
 import { fetchTopology } from '../../services/operationsService';
 import { fetchDashboardSummary } from '../../services/systemService';
@@ -70,32 +71,39 @@ export function ClientOverviewPage() {
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [selectedIncident, setSelectedIncident] = useState<IncidentSummaryItem | null>(null);
 
-  const loadData = useCallback(async () => {
-    if (systemError) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const [sumData, topoData] = await Promise.all([
-        fetchDashboardSummary(activeOrgId ?? undefined),
-        fetchTopology(activeOrgId ?? undefined),
-      ]);
-      setSummary(sumData);
-      setTopology(topoData);
-      setLoadError(null);
-    } catch (err) {
-      setSummary(null);
-      setTopology({ services: [], dependencies: [] });
-      setLoadError(err instanceof Error ? err.message : 'Failed to load organization overview');
-    } finally {
-      setLoading(false);
-    }
-  }, [systemError, activeOrgId]);
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (systemError) {
+        setLoading(false);
+        return;
+      }
+      if (!silent) {
+        setLoading(true);
+      }
+      try {
+        const [sumData, topoData] = await Promise.all([
+          fetchDashboardSummary(activeOrgId ?? undefined),
+          fetchTopology(activeOrgId ?? undefined),
+        ]);
+        setSummary(sumData);
+        setTopology(topoData);
+        setLoadError(null);
+      } catch (err) {
+        setLoadError(err instanceof Error ? err.message : 'Failed to load organization overview');
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [systemError, activeOrgId],
+  );
 
   useEffect(() => {
-    void loadData();
+    void loadData(false);
   }, [loadData, lastCheckedAt]);
+
+  usePolling(() => loadData(true), 5000, !systemError);
 
   const serviceNameById = new Map(topology.services.map((s) => [s.id, s.name]));
   const healthyCount = summary?.service_health_distribution.healthy ?? 0;

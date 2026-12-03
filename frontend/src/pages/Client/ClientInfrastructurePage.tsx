@@ -2,6 +2,7 @@ import { Plus, Search, Server } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { PageShell } from '../../components/common/PageShell';
 import { TopologyGraph } from '../../components/infrastructure/TopologyGraph';
+import { ServiceMonitoringPanel } from '../../components/monitoring/ServiceMonitoringPanel';
 import { Drawer } from '../../components/ui/Drawer';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyErrorStates';
 import { Modal } from '../../components/ui/Modal';
@@ -196,15 +197,11 @@ export function ClientInfrastructurePage() {
         subtitle={selectedService?.service_key}
       >
         {selectedService ? (
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            {['CPU Utilization', 'Memory Utilization', 'API Latency', 'Service Availability'].map((label) => (
-              <div key={label} className="rounded-xl border border-[#E5E7EB] bg-[#F7F7FB] p-3">
-                <div className="text-[11px] text-[#64748B]">{label}</div>
-                <div className="mt-1 font-semibold text-[#111827]">—</div>
-                <div className="text-[10px] text-[#94A3B8]">Awaiting telemetry</div>
-              </div>
-            ))}
-          </div>
+          <ServiceMonitoringPanel
+            service={selectedService}
+            canApprove={false}
+            onConfigUpdated={() => void loadAll()}
+          />
         ) : null}
       </Drawer>
 

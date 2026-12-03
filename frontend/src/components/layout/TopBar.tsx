@@ -141,6 +141,14 @@ export function TopBar({ onOpenMobileMenu, systemState }: TopBarProps) {
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
+                  <span>Monitoring Engine</span>
+                  <span className="font-medium text-[#111827]">
+                    {systemState.monitoring
+                      ? `${systemState.monitoring.running ? 'Running' : 'Stopped'} (${systemState.monitoring.freshness_status})`
+                      : 'Checking'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
                   <span>AI Provider</span>
                   <span className="font-medium text-[#111827]">
                     {status?.aiProvider.status ?? 'unconfigured'}

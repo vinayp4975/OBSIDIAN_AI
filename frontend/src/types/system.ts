@@ -98,6 +98,14 @@ export interface IncidentSummaryItem {
   priority_score: number | null;
   status: string;
   primary_service_id: string | null;
+  correlation_group_id?: string | null;
+  detection_source?: string | null;
+  detection_rule?: string | null;
+  occurrence_count?: number;
+  first_observed_at?: string | null;
+  last_observed_at?: string | null;
+  severity_explanation?: string | null;
+  priority_breakdown?: Record<string, unknown>;
   is_seed: boolean;
   detected_at: string;
   resolved_at: string | null;

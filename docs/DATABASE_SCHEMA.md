@@ -9,7 +9,8 @@
 - **Applied Revisions:**
   1. `0001_initial_foundation` — `system_metadata`
   2. `0002_core_operational_schema` — 15 operational tables + `incident_number_seq` sequence
-  3. `0003_authentication_and_organizations` (head) — `users`, `organizations`, `organization_memberships`, `target_environments`, `auth_sessions`, plus `organization_id` / `environment_id` ownership columns on `services`, `incidents`, and `audit_events`.
+  3. `0003_authentication_and_organizations` — `users`, `organizations`, `organization_memberships`, `target_environments`, `auth_sessions`, plus `organization_id` / `environment_id` ownership columns on `services`, `incidents`, and `audit_events`.
+  4. `0004_monitoring_and_detection` (head) — `monitoring_configurations`, `metric_samples`, `service_logs`, `incident_correlations`, plus monitoring/detection columns on `services` and `incidents` and partial unique index `uq_incidents_active_dedup_key`.
 
 ## Entity-Relationship Overview
 
@@ -56,3 +57,7 @@ erDiagram
 15. **`health_checks`** — Actual service health probe observations (`response_time_ms >= 0`).
 16. **`verification_results`** — Post-recovery verification outcomes linked to `incident_id` and `execution_id`.
 17. **`audit_events`** — Operational audit trail (`request_id`, sanitized JSONB `event_data`, `created_at` indexed).
+18. **`monitoring_configurations`** — Per-service collector type, approved target URL/DSN, thresholds, grace period, maintenance mode, and admin approval (`is_approved`).
+19. **`metric_samples`** — Time-bounded numeric telemetry (`cpu_utilization`, `memory_utilization`, `response_latency`, `service_availability`, `db_connection_latency`, `worker_heartbeat_age`).
+20. **`service_logs`** — Sanitized, size-bounded structured logs (`DEBUG`..`CRITICAL`) with secret redaction.
+21. **`incident_correlations`** — Topology + temporal correlations (`correlation_group_id`, `relationship_type`, `reason`, `uq_incident_correlation_pair`).

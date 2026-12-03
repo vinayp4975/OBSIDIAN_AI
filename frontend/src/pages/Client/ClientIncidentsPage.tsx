@@ -2,6 +2,10 @@ import { AlertTriangle, Plus, Search } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { PageShell } from '../../components/common/PageShell';
+import {
+  IncidentDetectionPanel,
+  priorityBadgeLabel,
+} from '../../components/monitoring/IncidentDetectionPanel';
 import { Drawer } from '../../components/ui/Drawer';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyErrorStates';
 import { Modal } from '../../components/ui/Modal';
@@ -212,7 +216,15 @@ export function ClientIncidentsPage() {
                     className="cursor-pointer hover:bg-[#F7F7FB]/70"
                   >
                     <td className="px-5 py-3.5 font-semibold text-[#7C3AED]">{inc.incident_number}</td>
-                    <td className="px-5 py-3.5 font-medium text-[#111827]">{inc.title}</td>
+                    <td className="px-5 py-3.5 font-medium text-[#111827]">
+                      <div>{inc.title}</div>
+                      <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[#64748B]">
+                        <span>{inc.source === 'monitoring' ? 'Auto-detected' : inc.source}</span>
+                        <span>·</span>
+                        <span>{priorityBadgeLabel(inc.priority_score)}</span>
+                        {(inc.occurrence_count ?? 1) > 1 ? <span>· {inc.occurrence_count}x</span> : null}
+                      </div>
+                    </td>
                     <td className="px-5 py-3.5">
                       <StatusBadge label={inc.severity} tone="neutral" showDot={false} />
                     </td>
@@ -265,6 +277,7 @@ export function ClientIncidentsPage() {
               <div className="text-[#64748B]">Description</div>
               <p className="mt-1 text-[#111827]">{selected.description || 'No description provided.'}</p>
             </div>
+            <IncidentDetectionPanel incident={selected} />
             <div className="flex gap-2">
               <Link
                 to="/client/investigation"

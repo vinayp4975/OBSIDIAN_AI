@@ -8,7 +8,7 @@ import { changePassword } from '../../services/operationsService';
 
 export function SettingsPage() {
   const { user, logout } = useAuth();
-  const { status, error } = useOutletContext<AppOutletContext>();
+  const { status, monitoring, error } = useOutletContext<AppOutletContext>();
   const navigate = useNavigate();
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -74,6 +74,50 @@ export function SettingsPage() {
             <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-3">
               <span className="text-[#64748B]">Application Version</span>
               <span className="font-mono font-medium text-[#111827]">v{status?.version ?? '0.2.0'}</span>
+            </div>
+          </div>
+
+          <h2 className="mt-6 text-sm font-semibold text-[#111827]">Monitoring Diagnostics</h2>
+          <div className="mt-3 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-3">
+              <span className="text-[#64748B]">Engine Status</span>
+              <StatusBadge
+                label={monitoring?.running ? 'Running' : monitoring?.enabled ? 'Stopped' : 'Disabled'}
+                tone={monitoring?.running ? 'healthy' : 'warning'}
+              />
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-3">
+              <span className="text-[#64748B]">Data Freshness</span>
+              <StatusBadge
+                label={monitoring?.freshness_status ?? 'unknown'}
+                tone={monitoring?.freshness_status === 'fresh' ? 'healthy' : 'neutral'}
+              />
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-3">
+              <span className="text-[#64748B]">Check Interval</span>
+              <span className="font-medium text-[#111827]">
+                {monitoring ? `${monitoring.interval_seconds}s` : '—'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-3">
+              <span className="text-[#64748B]">Active Monitored Services</span>
+              <span className="font-medium text-[#111827]">
+                {monitoring?.active_monitored_services ?? 0}
+              </span>
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-3">
+              <span className="text-[#64748B]">Failed Collectors (Last Cycle)</span>
+              <span className="font-medium text-[#111827]">
+                {monitoring?.failed_collectors_last_cycle ?? 0}
+              </span>
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] p-3">
+              <span className="text-[#64748B]">Last Completed Cycle</span>
+              <span className="font-medium text-[#111827]">
+                {monitoring?.last_cycle_completed_at
+                  ? new Date(monitoring.last_cycle_completed_at).toLocaleTimeString()
+                  : 'Pending'}
+              </span>
             </div>
           </div>
         </section>

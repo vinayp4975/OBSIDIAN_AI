@@ -3,8 +3,10 @@ from fastapi import FastAPI
 from app.api.routes.audit import router as audit_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.dashboard import router as dashboard_router
+from app.api.routes.dev_fixtures import router as dev_fixtures_router
 from app.api.routes.health import router as health_router
 from app.api.routes.incidents import router as incidents_router
+from app.api.routes.monitoring import router as monitoring_router
 from app.api.routes.organizations import router as organizations_router
 from app.api.routes.services import router as services_router
 from app.api.routes.system import router as system_router
@@ -12,11 +14,14 @@ from app.config.settings import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.middleware import configure_middleware
 from app.database.session import reset_engine
+from app.monitoring.scheduler import monitoring_scheduler
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    await monitoring_scheduler.start()
     yield
+    await monitoring_scheduler.stop()
     reset_engine()
 
 
@@ -41,6 +46,8 @@ def create_app() -> FastAPI:
     application.include_router(incidents_router, prefix="/api")
     application.include_router(dashboard_router, prefix="/api")
     application.include_router(audit_router, prefix="/api")
+    application.include_router(monitoring_router, prefix="/api")
+    application.include_router(dev_fixtures_router, prefix="/api")
 
     return application
 

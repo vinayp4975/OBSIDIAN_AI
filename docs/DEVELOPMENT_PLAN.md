@@ -12,10 +12,10 @@
 4. **STAGE 2C — PREMIUM CLIENT ADMIN UI** *(Status: COMPLETED)*
    - Implemented the approved Client Admin design (`docs/CLIENT_ADMIN_UI.png`), organization-specific dashboard (`/client/overview`), My Infrastructure, Incidents, Pending Approvals, Recovery Performance visualization, permitted agent controls, and organization isolation verification.
 
-5. **STAGE 3 — MONITORING, INCIDENT DETECTION & INTELLIGENT PRIORITIZATION** *(Priority: P0 — Next)*
-   - Health monitoring, log & metric collection, incident detection, severity classification, priority scoring, deduplication, correlation, and basic security anomaly awareness.
+5. **STAGE 3 — MONITORING, INCIDENT DETECTION & INTELLIGENT PRIORITIZATION** *(Status: COMPLETED)*
+   - Background monitoring scheduler, HTTP/DB/worker collectors, SSRF allowlist, false-positive prevention, deduplication, dependency-aware correlation, explainable severity & 0–100 priority scoring, telemetry ingestion, and live 5s dashboard sync.
 
-6. **STAGE 4 — LLM INTEGRATION, AI INVESTIGATION & BLAST RADIUS** *(Priority: P0)*
+6. **STAGE 4 — LLM INTEGRATION, AI INVESTIGATION & BLAST RADIUS** *(Priority: P0 — Next)*
    - Single primary LLM provider (Gemini or OpenAI), structured Pydantic investigation outputs, evidence-backed probable root causes, explainable timeline, historical incident memory, blast radius intelligence, missing evidence detection, and uncertainty escalation.
 
 7. **STAGE 5 — RUNBOOK INTELLIGENCE & WHAT-IF RECOVERY SIMULATOR** *(Priority: P0)*

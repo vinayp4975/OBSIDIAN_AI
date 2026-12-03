@@ -54,6 +54,21 @@ class Settings(BaseSettings):
     dev_client_email: str = Field(default="dev-client@obsidian.local", validation_alias="DEV_CLIENT_EMAIL")
     dev_org_key: str = Field(default="dev-sandbox-org", validation_alias="DEV_ORG_KEY")
 
+    monitoring_enabled: bool = Field(default=True, validation_alias="MONITORING_ENABLED")
+    monitoring_interval_seconds: int = Field(default=10, ge=5, le=300, validation_alias="MONITORING_INTERVAL_SECONDS")
+    monitoring_http_timeout_seconds: int = Field(
+        default=3, ge=1, le=30, validation_alias="MONITORING_HTTP_TIMEOUT_SECONDS"
+    )
+    monitoring_max_concurrent_checks: int = Field(
+        default=5, ge=1, le=20, validation_alias="MONITORING_MAX_CONCURRENT_CHECKS"
+    )
+    monitoring_retention_days: int = Field(default=7, ge=1, le=90, validation_alias="MONITORING_RETENTION_DAYS")
+    monitoring_allowed_hosts: str = Field(
+        default="localhost,127.0.0.1,::1",
+        validation_alias="MONITORING_ALLOWED_HOSTS",
+    )
+    telemetry_ingest_secret: Optional[str] = Field(default=None, validation_alias="TELEMETRY_INGEST_SECRET")
+
     @model_validator(mode="after")
     def validate_dev_access_policy(self) -> "Settings":
         if self.app_env == "production" and self.dev_access_enabled:
@@ -68,6 +83,7 @@ class Settings(BaseSettings):
         "openai_api_key",
         "target_system_url",
         "target_system_api_token",
+        "telemetry_ingest_secret",
         mode="before",
     )
     @classmethod
@@ -116,6 +132,9 @@ class Settings(BaseSettings):
             "provider": provider,
             "model": self.ai_model,
         }
+
+    def get_allowed_monitoring_hosts(self) -> set[str]:
+        return {h.strip().lower() for h in self.monitoring_allowed_hosts.split(",") if h.strip()}
 
     def is_dev_access_active(self) -> bool:
         if self.app_env != "development" or not self.dev_access_enabled:

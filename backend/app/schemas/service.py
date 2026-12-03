@@ -45,7 +45,11 @@ class ServiceResponse(BaseModel):
     environment: str
     criticality: Criticality
     health_status: HealthStatus
+    monitoring_status: str = "unconfigured"
+    consecutive_failures: int = 0
+    consecutive_successes: int = 0
     last_checked_at: Optional[datetime]
+    last_health_transition_at: Optional[datetime] = None
     metadata: dict[str, Any] = Field(validation_alias="metadata_json")
     is_active: bool
     is_seed: bool
