@@ -16,7 +16,8 @@ OBSIDIAN AI is structured as a **modular monolith** with four clearly separated 
 - **Runtime & Framework:** Python 3.12 + FastAPI + Uvicorn
 - **Configuration:** Pydantic Settings (`app/config/settings.py`) loading `backend/.env` with strict validation of `DATABASE_URL` and zero secret leakage
 - **Middleware & Error Handling:** `CORSMiddleware` (`FRONTEND_ORIGIN`), `SecurityHeadersMiddleware`, `RequestLoggingMiddleware` (with `X-Request-ID` correlation), and centralized exception handlers (`app/core/exceptions.py`) returning standard `{ "success": false, "error": ... }` envelopes
-- **Operator Authorization:** Mutation endpoints require server-validated `X-Operator-Token` via `app/core/auth.py`
+- **Authentication & RBAC:** Argon2id password hashing (`app/core/security.py`), HTTP-only `obsidian_session` cookies with SHA-256 hashed tokens in `auth_sessions`, `X-CSRF-Token` validation, sliding-window login rate limiting, and FastAPI role/organization guards (`app/core/auth.py`, `app/services/org_scope.py`)
+- **Workspaces:** Shared React + FastAPI codebase serving `/login`, `/admin/*` (`PROJECT_ADMIN`), and `/client/*` (`CLIENT_ADMIN`) with strict server-side organization isolation
 - **Operational Services:** Atomic audit event recording with sensitive-key redaction (`app/services/audit_service.py`) and deterministic incident lifecycle transition enforcement (`app/services/incident_lifecycle.py`)
 - **Future Module Boundaries:**
   - `app/integrations/ai/contracts.py` — Provider-independent `AiProviderAdapter` protocol

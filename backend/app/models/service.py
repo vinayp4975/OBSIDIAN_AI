@@ -22,6 +22,16 @@ class Service(Base):
     __tablename__ = "services"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    environment_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("target_environments.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     service_key: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -81,6 +91,8 @@ class Service(Base):
     )
 
     __table_args__ = (
+        Index("ix_services_organization_id", "organization_id"),
+        Index("ix_services_environment_id", "environment_id"),
         Index("ix_services_health_status", "health_status"),
         Index("ix_services_service_type", "service_type"),
         Index("ix_services_is_active", "is_active"),

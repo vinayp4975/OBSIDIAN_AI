@@ -1,4 +1,11 @@
 from app.models.audit import AuditEvent
+from app.models.auth import (
+    AuthSession,
+    Organization,
+    OrganizationMembership,
+    TargetEnvironment,
+    User,
+)
 from app.models.base import Base
 from app.models.execution import Execution, ExecutionStep, HealthCheck, VerificationResult
 from app.models.incident import Evidence, Incident, IncidentEvent, incident_number_seq
@@ -10,6 +17,11 @@ from app.models.system_metadata import SystemMetadata
 __all__ = [
     "Base",
     "SystemMetadata",
+    "User",
+    "Organization",
+    "OrganizationMembership",
+    "TargetEnvironment",
+    "AuthSession",
     "Service",
     "ServiceDependency",
     "Incident",

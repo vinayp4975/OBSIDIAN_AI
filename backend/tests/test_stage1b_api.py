@@ -4,9 +4,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.orm import Session
-from app.config.settings import get_settings
+from app.core.security import hash_password, login_rate_limiter
 from app.database.session import get_db, get_engine
 from app.main import create_app
+from app.models.auth import User
+from app.models.enums import UserRole
 from app.services.audit_service import sanitize_event_data
 
 
@@ -47,13 +49,28 @@ def api_client(db_session: Session):
 
 
 @pytest.fixture()
-def operator_headers() -> dict[str, str]:
-    token = get_settings().operator_api_token
-    assert token, "OPERATOR_API_TOKEN must be configured in backend/.env"
-    return {"X-Operator-Token": token}
+def operator_headers(api_client: TestClient, db_session: Session) -> dict[str, str]:
+    login_rate_limiter.clear_all()
+    admin = User(
+        email=f"stage1b-admin-{uuid.uuid4().hex[:6]}@obsidian.local",
+        display_name="Stage 1B Test Admin",
+        password_hash=hash_password("TestAdminPass123!"),
+        role=UserRole.PROJECT_ADMIN.value,
+        is_active=True,
+    )
+    db_session.add(admin)
+    db_session.commit()
+
+    login_res = api_client.post(
+        "/api/v1/auth/login",
+        json={"email": admin.email, "password": "TestAdminPass123!"},
+    )
+    assert login_res.status_code == 200
+    csrf_token = login_res.json()["data"]["csrf_token"]
+    return {"X-CSRF-Token": csrf_token}
 
 
-def test_mutation_requires_operator_authorization(api_client: TestClient, monkeypatch: pytest.MonkeyPatch):
+def test_mutation_requires_session_and_rejects_legacy_operator_token(api_client: TestClient):
     res = api_client.post(
         "/api/v1/services",
         json={"service_key": "unauth-svc", "name": "Unauthorized Service"},
@@ -61,20 +78,12 @@ def test_mutation_requires_operator_authorization(api_client: TestClient, monkey
     assert res.status_code == 401
     assert res.json()["error"]["code"] == "UNAUTHORIZED"
 
-    bad_res = api_client.post(
+    legacy_res = api_client.post(
         "/api/v1/services",
-        headers={"X-Operator-Token": "invalid-token"},
+        headers={"X-Operator-Token": "any-legacy-token"},
         json={"service_key": "unauth-svc", "name": "Unauthorized Service"},
     )
-    assert bad_res.status_code == 401
-
-    monkeypatch.setattr("app.core.auth.get_settings", lambda: type("S", (), {"operator_api_token": None})())
-    missing_cfg = api_client.post(
-        "/api/v1/services",
-        headers={"X-Operator-Token": "any-token"},
-        json={"service_key": "unauth-svc", "name": "Unauthorized Service"},
-    )
-    assert missing_cfg.status_code == 401
+    assert legacy_res.status_code == 401
 
 
 def test_mass_assignment_and_invalid_foreign_keys_rejected(

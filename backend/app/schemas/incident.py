@@ -8,6 +8,8 @@ from app.models.enums import EvidenceType, IncidentSeverity, IncidentSource, Inc
 class IncidentCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    organization_id: Optional[uuid.UUID] = None
+    environment_id: Optional[uuid.UUID] = None
     title: str = Field(..., min_length=3, max_length=255)
     description: Optional[str] = Field(default=None, max_length=4000)
     source: IncidentSource = IncidentSource.MANUAL
@@ -34,6 +36,8 @@ class IncidentResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    organization_id: Optional[uuid.UUID]
+    environment_id: Optional[uuid.UUID]
     incident_number: str
     title: str
     description: Optional[str]

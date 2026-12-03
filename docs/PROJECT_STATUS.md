@@ -1,30 +1,30 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 1 Consolidated Foundation (1A + 1B Complete & Audited)
-**Last Updated:** 2026-12-02
+**Current Stage:** Stage 2A — Authentication, Role-Based Access & Client Management (Complete)
+**Last Updated:** 2026-12-03
 
-## Completed Tasks
+## Completed Tasks (Stage 2A)
 
-- Consolidated physical PostgreSQL 18 storage (`database/data/`) and backups (`database/backups/`) inside `E:\OBSIDIAN AI\database\` with project-relative lifecycle scripts (`database/scripts/*.ps1`) and explicit `.gitignore` exclusions.
-- Rotated `obsidian_user` password via `SCRAM-SHA-256` and updated `backend/.env` securely without weakening `pg_hba.conf`.
-- Verified logical backup (`npm run db:backup`) and full restoration (`pg_restore`) into disposable verification database `obsidian_ai_restore_verify` (18 tables, `0002_core_operational_schema`, `incident_number_seq`).
-- Implemented all 15 operational SQLAlchemy 2.0 models, `X-Operator-Token` authorization, atomic audit logging with secret redaction, deterministic incident lifecycle rules, and Services/Incidents/Dashboard/Audit APIs.
-- Expanded automated test coverage to **13 Pytest backend tests** and **4 Vitest frontend tests**, all passing.
+- Implemented `users`, `organizations`, `organization_memberships`, `target_environments`, and `auth_sessions` SQLAlchemy models + `organization_id`/`environment_id` ownership on `services`, `incidents`, and `audit_events`.
+- Applied Alembic migration `0003_authentication_and_organizations` (head) after pre-migration backup (`obsidian_ai_20261203_113359.dump`).
+- Implemented Argon2id password hashing (`argon2-cffi`), HTTP-only `obsidian_session` cookies, SHA-256 hashed tokens, `X-CSRF-Token` validation, sliding-window login rate limiting, and `PROJECT_ADMIN` / `CLIENT_ADMIN` RBAC.
+- Removed legacy `OPERATOR_API_TOKEN` bypass from `backend/.env` and all endpoints.
+- Implemented Auth APIs (`/api/v1/auth/*`), Client & Environment Management APIs (`/api/v1/organizations/*`, `/api/v1/environments/*`), and strict organization data isolation across Services, Dependencies, Topology, Incidents, Evidence, Dashboard Summary, and Audit APIs.
+- Added secure Project Admin bootstrap CLI (`app/cli/bootstrap_admin.py`) and optional isolation fixtures (`database/seeds/stage2a_isolation_seed.py`).
+- Implemented minimalist light-mode `/login` page, `AuthContext`, CSRF-aware `apiClient`, Vite `/api` same-origin proxy, `ProtectedRoute`, and role-specific `/admin/*` & `/client/*` workspace shells.
 
 ## Verified Functionality
 
-- `alembic -c database/alembic.ini current`: `0002_core_operational_schema (head)` (18 tables verified).
-- `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`: All passing.
-- `npm run test`: 13/13 Pytest + 4/4 Vitest passing.
-- Live FastAPI + PostgreSQL probe: `/api/health`, `/api/ready`, `/api/v1/system/status`, `/api/v1/services`, `/api/v1/topology`, `/api/v1/incidents`, `/api/v1/dashboard/summary`, `/api/v1/audit/events`, and `/api/docs` all returned `200 OK`.
+- `alembic -c database/alembic.ini current`: `0003_authentication_and_organizations (head)`
+- `npm run test`: **15/15** Pytest backend tests + **3/3** Vitest frontend tests passing
+- `npm run backend:check`, `npm run typecheck`, `npm run lint`, and `npm run build`: All passing
+- Live FastAPI probe: `/api/health`, `/api/ready`, `/api/v1/system/status` return `200 OK`; unauthenticated `/api/v1/auth/me`, `/api/v1/organizations`, `/api/v1/services`, `/api/v1/incidents` return `401 Unauthorized`.
 
-## Blockers & Notes
+## Remaining Dependencies & Blockers
 
-- **Original Directory:** `E:\OBSIDIAN_DATABASE` remains intact as a retained rollback copy and is eligible for manual removal now that `database/data/` and `database/backups/` are verified.
-- **pgAdmin Note:** Update the saved `obsidian_user` password in pgAdmin after password rotation.
+- **Stage 2B / 2C Dependency (Not a Stage 2A Blocker):** Approved UI reference images `docs/design/PROJECT_ADMIN_UI.png` and `docs/design/CLIENT_ADMIN_UI.png` are not yet present in the repository.
 
 ## Deliberately Deferred Features
 
-- Stage 2 Premium Interactive Operations Dashboard
-- Separate Demo IT Environment (`demo-infrastructure`) & monitoring (Stage 3)
-- LLM investigation, blast radius engine, runbook execution, safety decisioning, failure simulator, and analytics/reporting (Stages 4–10)
+- Stage 2B Project Admin UI & Stage 2C Client Admin UI (Recharts / `@xyflow/react`)
+- Separate Demo IT Environment, LLM investigation, monitoring, runbook execution, safety engine, and analytics (Stages 3–10)

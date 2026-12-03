@@ -28,6 +28,6 @@
 - **Decision:** Generate `incident_number` (`INC-XXXX`) using PostgreSQL sequence `incident_number_seq`, and flag development seed records with `is_seed = true`.
 - **Rationale:** Prevents race conditions under concurrent requests and keeps development fixtures excluded from operational dashboard totals by default.
 
-## ADR-008: Server-Validated Local Operator Authorization
-- **Decision:** Gate all mutation APIs behind `X-Operator-Token` validated against `OPERATOR_API_TOKEN` using constant-time comparison (`hmac.compare_digest`).
-- **Rationale:** Prevents unauthenticated mutations without introducing premature enterprise auth complexity.
+## ADR-008: Session-Based Auth, Argon2id & Organization Isolation (Superseding Operator Token)
+- **Decision:** Replace `OPERATOR_API_TOKEN` with Argon2id password hashing, HTTP-only `obsidian_session` cookies, `SHA-256` hashed server-side `auth_sessions`, `X-CSRF-Token` validation, and strict `PROJECT_ADMIN` / `CLIENT_ADMIN` organization scoping.
+- **Rationale:** Prevents token bypasses, protects browser sessions against XSS/CSRF, and enforces multi-client data isolation in PostgreSQL and FastAPI.

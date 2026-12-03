@@ -6,7 +6,27 @@ All responses use standard JSON envelopes:
 - Success: `{ "success": true, "data": ... }`
 - Error: `{ "success": false, "error": { "code": "...", "message": "...", "details"?: ... } }`
 
-Mutation endpoints (`POST`, `PATCH`) require `X-Operator-Token` (or `Authorization: Bearer <token>`) matching server `OPERATOR_API_TOKEN`.
+All operational, client-management, and state-changing endpoints require an authenticated HTTP-only `obsidian_session` cookie. State-changing requests (`POST`, `PATCH`) also require `X-CSRF-Token`. Legacy `X-Operator-Token` bypasses are rejected (`401`).
+
+## Authentication
+- `POST /api/v1/auth/login` — Normalize email, rate-limit, verify Argon2id password, issue HTTP-only cookie + `csrf_token`
+- `POST /api/v1/auth/logout` — Revoke active session & clear cookie (`X-CSRF-Token` required)
+- `GET /api/v1/auth/me` — Return authenticated user, role, and active organizations
+- `GET /api/v1/auth/csrf` — Issue/rotate CSRF token for active session
+- `POST /api/v1/auth/change-password` — Update Argon2id password & revoke other sessions
+
+## Client & Environment Management (`PROJECT_ADMIN` unless noted)
+- `GET /api/v1/organizations` — Search & paginate client organizations
+- `POST /api/v1/organizations` — Register client organization (`201`)
+- `GET /api/v1/organizations/me` — Return caller's authorized active organizations
+- `GET /api/v1/organizations/{organization_id}` — Organization details (`PROJECT_ADMIN` or active member)
+- `PATCH /api/v1/organizations/{organization_id}` — Update/activate/deactivate organization
+- `GET /api/v1/organizations/{organization_id}/members` — List organization members
+- `POST /api/v1/organizations/{organization_id}/members` — Create `CLIENT_ADMIN` account + membership (`201`)
+- `PATCH /api/v1/organizations/{organization_id}/members/{membership_id}` — Activate/deactivate membership
+- `GET /api/v1/organizations/{organization_id}/environments` — List target environments
+- `POST /api/v1/organizations/{organization_id}/environments` — Register target environment (`201`)
+- `PATCH /api/v1/environments/{environment_id}` — Update target environment
 
 ## System & Health
 - `GET /api/health` — Backend process liveness (`200`)

@@ -1,128 +1,93 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../App';
+import { AuthProvider } from '../context/AuthContext';
 
-describe('OBSIDIAN AI Frontend Foundation', () => {
+function renderWithAuth(initialEntries: string[]) {
+  return render(
+    <MemoryRouter initialEntries={initialEntries}>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('renders the application shell and all seven navigation links', async () => {
+  it('redirects unauthenticated users to /login and validates login inputs', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        if (url.includes('/v1/dashboard/summary')) {
-          return {
-            ok: true,
-            status: 200,
-            json: async () => ({
-              success: true,
-              data: {
-                total_services: 0,
-                total_incidents: 0,
-                active_incidents: 0,
-                critical_active_incidents: 0,
-                verified_resolved_incidents: 0,
-                seed_services_count: 0,
-                seed_incidents_count: 0,
-                service_health_distribution: {
-                  unknown: 0,
-                  healthy: 0,
-                  degraded: 0,
-                  unhealthy: 0,
-                  unreachable: 0,
-                },
-                recent_incidents: [],
-                mttr_seconds: null,
-                automation_success_rate: null,
-                ai_accuracy: null,
-                metrics_status: 'unavailable_in_stage_1b',
-              },
-            }),
-          };
-        }
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            success: true,
-            data: {
-              application: 'OBSIDIAN AI',
-              version: '0.1.0',
-              environment: 'test',
-              backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
-              database: {
-                status: 'unconfigured',
-                provider: 'postgresql',
-                message: 'DATABASE_URL is not configured',
-              },
-              aiProvider: { status: 'unconfigured', provider: null, model: null },
-              targetEnvironment: { status: 'unconfigured', configured: false },
-              timestamp: new Date().toISOString(),
-            },
-          }),
-        };
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ success: false, error: { code: 'UNAUTHORIZED', message: 'Auth required' } }),
       }),
     );
 
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <AppRoutes />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByText('OBSIDIAN AI')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Overview' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Incidents' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'AI Investigation' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Runbooks & Recovery' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Failure Simulator' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Agent Control Center' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Audit & Analytics' })).toBeInTheDocument();
+    renderWithAuth(['/admin/overview']);
 
     await waitFor(() => {
-      expect(screen.getByText('Backend: Connected')).toBeInTheDocument();
+      expect(screen.getByText('Sign in to your workspace.')).toBeInTheDocument();
     });
-    expect(screen.getByText('PostgreSQL: Unconfigured')).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.getByText('Registered Services')).toBeInTheDocument();
-    });
-    expect(screen.getByText('Active Incidents')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByText('Please enter a valid email address.')).toBeInTheDocument();
   });
 
-  it('displays PostgreSQL Healthy badge when backend reports healthy database', async () => {
+  it('logs in PROJECT_ADMIN and redirects to /admin/overview with Project Admin navigation', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
         const url = String(input);
-        if (url.includes('/v1/dashboard/summary')) {
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: false,
+            status: 401,
+            json: async () => ({ success: false, error: { code: 'UNAUTHORIZED', message: 'No session' } }),
+          };
+        }
+        if (url.includes('/v1/auth/login')) {
           return {
             ok: true,
             status: 200,
             json: async () => ({
               success: true,
               data: {
-                total_services: 2,
-                total_incidents: 1,
-                active_incidents: 1,
-                critical_active_incidents: 0,
-                verified_resolved_incidents: 0,
-                seed_services_count: 0,
-                seed_incidents_count: 0,
-                service_health_distribution: {
-                  unknown: 2,
-                  healthy: 0,
-                  degraded: 0,
-                  unhealthy: 0,
-                  unreachable: 0,
+                user: {
+                  id: 'u1',
+                  email: 'admin@obsidian.local',
+                  display_name: 'Platform Admin',
+                  role: 'PROJECT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
                 },
-                recent_incidents: [],
-                mttr_seconds: null,
-                automation_success_rate: null,
-                ai_accuracy: null,
-                metrics_status: 'unavailable_in_stage_1b',
+                organizations: [],
+                csrf_token: 'csrf-123',
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'test',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                timestamp: new Date().toISOString(),
               },
             }),
           };
@@ -133,74 +98,133 @@ describe('OBSIDIAN AI Frontend Foundation', () => {
           json: async () => ({
             success: true,
             data: {
-              application: 'OBSIDIAN AI',
-              version: '0.1.0',
-              environment: 'test',
-              backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
-              database: {
-                status: 'healthy',
-                provider: 'postgresql',
-                latencyMs: 2,
-                message: 'PostgreSQL connection verified',
-              },
-              aiProvider: { status: 'unconfigured', provider: null, model: null },
-              targetEnvironment: { status: 'unconfigured', configured: false },
-              timestamp: new Date().toISOString(),
+              total_services: 0,
+              total_incidents: 0,
+              active_incidents: 0,
+              critical_active_incidents: 0,
+              verified_resolved_incidents: 0,
+              seed_services_count: 0,
+              seed_incidents_count: 0,
+              service_health_distribution: { unknown: 0, healthy: 0, degraded: 0, unhealthy: 0, unreachable: 0 },
+              recent_incidents: [],
+              mttr_seconds: null,
+              automation_success_rate: null,
+              ai_accuracy: null,
+              metrics_status: 'unavailable_in_stage_1b',
             },
           }),
         };
       }),
     );
 
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <AppRoutes />
-      </MemoryRouter>,
-    );
+    renderWithAuth(['/login']);
 
+    await waitFor(() => {
+      expect(screen.getByLabelText('Email address')).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'admin@obsidian.local' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Secret123!' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Platform Overview')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('link', { name: 'Clients' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Failure Simulator' })).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText('PostgreSQL: Healthy')).toBeInTheDocument();
     });
-    expect(screen.getByText('Live PostgreSQL')).toBeInTheDocument();
   });
 
-  it('displays backend unavailable alert when API request fails', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Connection refused')));
-
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <AppRoutes />
-      </MemoryRouter>,
+  it('blocks CLIENT_ADMIN from /admin/overview and renders Client Admin workspace on /client/overview', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'u2',
+                  email: 'client@alpha.local',
+                  display_name: 'Alpha Admin',
+                  role: 'CLIENT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [{ id: 'org-1', org_key: 'alpha', name: 'Alpha Corp', is_active: true }],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { csrf_token: 'c1' } }) };
+        }
+        if (url.includes('/v1/auth/logout')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { logged_out: true } }) };
+        }
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'test',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            success: true,
+            data: {
+              total_services: 1,
+              total_incidents: 0,
+              active_incidents: 0,
+              critical_active_incidents: 0,
+              verified_resolved_incidents: 0,
+              seed_services_count: 0,
+              seed_incidents_count: 0,
+              service_health_distribution: { unknown: 1, healthy: 0, degraded: 0, unhealthy: 0, unreachable: 0 },
+              recent_incidents: [],
+              mttr_seconds: null,
+              automation_success_rate: null,
+              ai_accuracy: null,
+              metrics_status: 'unavailable_in_stage_1b',
+            },
+          }),
+        };
+      }),
     );
 
+    renderWithAuth(['/admin/overview']);
+
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByText('Alpha Corp')).toBeInTheDocument();
     });
-    expect(screen.getByText(/Backend API Unavailable/)).toBeInTheDocument();
-    expect(screen.getByText('Backend: Unavailable')).toBeInTheDocument();
-  });
+    expect(screen.getByRole('link', { name: 'My Infrastructure' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Approvals' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Clients' })).not.toBeInTheDocument();
 
-  it('renders each deferred module route cleanly', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Offline')));
-
-    const routes = [
-      { path: '/incidents', heading: 'Incidents' },
-      { path: '/investigation', heading: 'AI Investigation' },
-      { path: '/runbooks', heading: 'Runbooks & Recovery' },
-      { path: '/failure-simulator', heading: 'Failure Simulator' },
-      { path: '/agent-control', heading: 'Agent Control Center' },
-      { path: '/audit', heading: 'Audit & Analytics' },
-    ];
-
-    for (const route of routes) {
-      const { unmount } = render(
-        <MemoryRouter initialEntries={[route.path]}>
-          <AppRoutes />
-        </MemoryRouter>,
-      );
-
-      expect(screen.getByRole('heading', { name: route.heading })).toBeInTheDocument();
-      unmount();
-    }
+    fireEvent.click(screen.getByRole('button', { name: /Sign out/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Sign in to your workspace.')).toBeInTheDocument();
+    });
   });
 });

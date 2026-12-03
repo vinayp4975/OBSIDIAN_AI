@@ -8,6 +8,8 @@ from app.models.enums import Criticality, DependencyType, HealthStatus, ServiceT
 class ServiceCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    organization_id: Optional[uuid.UUID] = None
+    environment_id: Optional[uuid.UUID] = None
     service_key: str = Field(..., min_length=2, max_length=120, pattern=r"^[a-zA-Z0-9._-]+$")
     name: str = Field(..., min_length=2, max_length=200)
     description: Optional[str] = Field(default=None, max_length=2000)
@@ -34,6 +36,8 @@ class ServiceResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    organization_id: Optional[uuid.UUID]
+    environment_id: Optional[uuid.UUID]
     service_key: str
     name: str
     description: Optional[str]

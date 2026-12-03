@@ -17,6 +17,11 @@ class AuditEvent(Base):
     action: Mapped[str] = mapped_column(String(120), nullable=False)
     entity_type: Mapped[str] = mapped_column(String(80), nullable=False)
     entity_id: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     incident_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("incidents.id", ondelete="SET NULL"),
@@ -42,6 +47,7 @@ class AuditEvent(Base):
 
     __table_args__ = (
         Index("ix_audit_events_created_at", "created_at"),
+        Index("ix_audit_events_organization_id", "organization_id"),
         Index("ix_audit_events_entity", "entity_type", "entity_id"),
         Index("ix_audit_events_incident_id", "incident_id"),
         Index("ix_audit_events_request_id", "request_id"),

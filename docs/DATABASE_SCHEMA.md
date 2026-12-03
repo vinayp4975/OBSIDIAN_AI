@@ -8,7 +8,8 @@
 - **ORM & Migrations:** SQLAlchemy 2.0 + Psycopg 3 + Alembic (`database/alembic.ini` & `database/migrations/`)
 - **Applied Revisions:**
   1. `0001_initial_foundation` — `system_metadata`
-  2. `0002_core_operational_schema` (head) — 15 operational tables + `incident_number_seq` sequence
+  2. `0002_core_operational_schema` — 15 operational tables + `incident_number_seq` sequence
+  3. `0003_authentication_and_organizations` (head) — `users`, `organizations`, `organization_memberships`, `target_environments`, `auth_sessions`, plus `organization_id` / `environment_id` ownership columns on `services`, `incidents`, and `audit_events`.
 
 ## Entity-Relationship Overview
 

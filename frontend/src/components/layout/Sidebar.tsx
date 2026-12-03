@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Shield, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
-import { NAVIGATION_ITEMS } from '../../config/navigation';
+import { getNavigationForRole } from '../../config/navigation';
+import { useAuth } from '../../context/AuthContext';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -15,6 +16,10 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
+  const { user } = useAuth();
+  const navItems = getNavigationForRole(user?.role);
+  const homePath = user?.role === 'PROJECT_ADMIN' ? '/admin/overview' : '/client/overview';
+
   const navContent = (isMobile: boolean) => (
     <div className="flex h-full flex-col bg-[#111318]">
       <div className="flex h-14 items-center justify-between border-b border-[#272B35] px-4">
@@ -55,13 +60,13 @@ export function Sidebar({
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Primary Navigation">
-        {NAVIGATION_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
               key={item.path}
               to={item.path}
-              end={item.path === '/'}
+              end={item.path === homePath}
               onClick={isMobile ? onCloseMobile : undefined}
               title={collapsed && !isMobile ? item.label : undefined}
               className={({ isActive }) =>
@@ -91,8 +96,8 @@ export function Sidebar({
       {(!collapsed || isMobile) && (
         <div className="border-t border-[#272B35] p-3 text-xs text-[#A1A1AA]">
           <div className="flex items-center justify-between">
-            <span>Stage 1A Foundation</span>
-            <span className="font-mono text-[#F4F4F5]">v0.1.0</span>
+            <span>Stage 2A Auth &amp; RBAC</span>
+            <span className="font-mono text-[#F4F4F5]">v0.2.0</span>
           </div>
         </div>
       )}

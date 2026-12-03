@@ -13,6 +13,7 @@ class AuditEventResponse(BaseModel):
     action: str
     entity_type: str
     entity_id: Optional[str]
+    organization_id: Optional[uuid.UUID]
     incident_id: Optional[uuid.UUID]
     outcome: str
     event_data: dict[str, Any]

@@ -1,26 +1,40 @@
-# OBSIDIAN AI — 11-Stage Development Plan
+# OBSIDIAN AI — Master Development Roadmap (v2.0)
 
-> **Note:** Separate Demo IT Environment implementation (`demo-infrastructure`) is deliberately deferred until Stage 3 / explicit authorization.
+1. **STAGE 1 — FOUNDATION & SYSTEM ARCHITECTURE** *(Status: COMPLETED — Commit `15a12a5`)*
+   - React + Vite + TypeScript + Tailwind CSS v4 frontend foundation, Python 3.12 + FastAPI + SQLAlchemy 2.0 + Alembic + Psycopg 3 backend, standalone PostgreSQL 18 (`database/data/`, port `5433`), 18 database tables, core operational APIs, local operator token auth, and automated tests.
 
-1. **Stage 1: Foundation & System Architecture** *(Current: Stage 1A)*
-   - Modular workspace setup, React + Tailwind dark-mode shell, Express + TypeScript backend, PostgreSQL + Prisma configuration, health/readiness/system-status endpoints, and foundation tests.
-2. **Stage 2: Premium Interactive Operations Dashboard**
-   - Real-time operational overview, service dependency visualization, and live telemetry UI.
-3. **Stage 3: Demo Infrastructure, Monitoring, Incident Detection & Intelligent Prioritization**
-   - Separate Demo IT Environment, target-system adapter, health/metric ingestion, and incident detection.
-4. **Stage 4: AI Investigation, Incident Memory & Blast Radius Intelligence**
-   - Provider-independent AI adapter, evidence correlation, historical incident retrieval, and blast radius analysis.
-5. **Stage 5: Runbook Intelligence & What-If Recovery Simulator**
-   - Structured runbook catalog, step definitions, and pre-execution impact simulation.
-6. **Stage 6: AI Decision Engine, Safety Gate & Autonomous Control**
-   - Deterministic policy evaluation, autonomy tiers, and human-in-the-loop approval workflows.
-7. **Stage 7: Safe Recovery Execution & Resilience**
-   - Controlled runbook step execution, idempotency, timeouts, and rollback handling.
-8. **Stage 8: Recovery Verification, Escalation & Recurrence Detection**
-   - Post-recovery health checks, verification scoring, and automated escalation on recurrence.
-9. **Stage 9: Chaos Engineering & Interactive Failure Simulator**
-   - Controlled fault injection against the separate Demo IT Environment.
-10. **Stage 10: Audit, Analytics, Business Impact & Incident Reporting**
-    - Immutable audit trail, MTTR/reliability analytics, and automated post-incident reports.
-11. **Stage 11: Integration, Testing, Deployment & Jury Demonstration**
-    - End-to-end validation, demo scenario rehearsals, and final presentation readiness.
+2. **STAGE 2A — AUTHENTICATION, ROLE-BASED ACCESS & CLIENT MANAGEMENT** *(Priority: P0 — Next)*
+   - Secure common login (`/login`), `PROJECT_ADMIN` and `CLIENT_ADMIN` roles, organization registration, organization memberships, HTTP-only session cookies + CSRF protection, organization data isolation, environment ownership, incremental Alembic migrations, and security testing.
+
+3. **STAGE 2B — PREMIUM PROJECT ADMIN UI** *(Priority: P0)*
+   - Implement the approved Project Admin minimalist light-mode design (`docs/design/PROJECT_ADMIN_UI.png`), shared design system, role-specific navigation (`/admin/overview`), 5 KPI cards, Infrastructure Overview, Recent Incidents, Incident Trend chart, Recovery & Automation meter, and Client Management UI.
+
+4. **STAGE 2C — PREMIUM CLIENT ADMIN UI** *(Priority: P0)*
+   - Implement the approved Client Admin design (`docs/design/CLIENT_ADMIN_UI.png`), organization-specific dashboard (`/client/overview`), My Infrastructure, Incidents, Pending Approvals, Recovery Performance visualization, permitted agent controls, and organization isolation verification.
+
+5. **STAGE 3 — MONITORING, INCIDENT DETECTION & INTELLIGENT PRIORITIZATION** *(Priority: P0)*
+   - Health monitoring, log & metric collection, incident detection, severity classification, priority scoring, deduplication, correlation, and basic security anomaly awareness.
+
+6. **STAGE 4 — LLM INTEGRATION, AI INVESTIGATION & BLAST RADIUS** *(Priority: P0)*
+   - Single primary LLM provider (Gemini or OpenAI), structured Pydantic investigation outputs, evidence-backed probable root causes, explainable timeline, historical incident memory, blast radius intelligence, missing evidence detection, and uncertainty escalation.
+
+7. **STAGE 5 — RUNBOOK INTELLIGENCE & WHAT-IF RECOVERY SIMULATOR** *(Priority: P0)*
+   - Five predefined versioned recovery runbooks, incident-to-runbook mapping, strategy comparison, estimated duration, risk assessment, approval requirements, rollback availability, and non-mutating dry-run preview.
+
+8. **STAGE 6 — AI DECISION ENGINE, SAFETY GATE & CLIENT APPROVALS** *(Priority: P0)*
+   - Recovery readiness assessment, deterministic policy enforcement, Observe/Assisted/Autonomous modes, client recovery approvals bound to exact plan revision, rejection & expiry, human takeover, and automation pause.
+
+9. **STAGE 7 — SAFE RECOVERY EXECUTION & RESILIENCE** *(Priority: P0)*
+   - Predefined authorized recovery actions, execution progress, step tracking, bounded retries, timeouts, idempotency, circuit breaker, one supported rollback scenario, and execution audit history.
+
+10. **STAGE 8 — RECOVERY VERIFICATION, ESCALATION & RECURRENCE DETECTION** *(Priority: P0)*
+    - Post-recovery health checks, dependency verification, before-and-after health comparison, verified incident resolution, failed recovery escalation, and recurring incident detection.
+
+11. **STAGE 9 — SEPARATE DEMO IT ENVIRONMENT & FAILURE SIMULATOR** *(Priority: P0 — Jury Showcase)*
+    - Independently running demonstration application (web app, API service, separate PostgreSQL database, background worker) with actual health observations, structured logs, bounded metrics, controlled failure scenarios, restricted recovery operations, and repeatable reset.
+
+12. **STAGE 10 — AUDIT, ANALYTICS, BUSINESS IMPACT & REPORTING** *(Priority: P0)*
+    - Operational analytics, MTTR, verified automation success, incident trends, escalation & recurrence rates, service availability, labelled business impact estimates, complete audit history, automated incident reports, and organization-specific analytics.
+
+13. **STAGE 11 — INTEGRATION, TESTING, DEPLOYMENT & JURY DEMONSTRATION** *(Priority: P0)*
+    - End-to-end integration, RBAC & organization isolation testing, AI accuracy evaluation, recovery/rollback/approval/safety testing, database integrity, performance optimization, deployment, documentation, and repeatable jury demonstration.

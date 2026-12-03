@@ -36,9 +36,15 @@ class Settings(BaseSettings):
         default=None,
         validation_alias="TARGET_SYSTEM_API_TOKEN",
     )
-    operator_api_token: Optional[str] = Field(
-        default=None,
-        validation_alias="OPERATOR_API_TOKEN",
+    session_cookie_name: str = Field(default="obsidian_session", validation_alias="SESSION_COOKIE_NAME")
+    session_ttl_hours: int = Field(default=12, ge=1, le=168, validation_alias="SESSION_TTL_HOURS")
+    session_cookie_secure: bool = Field(default=False, validation_alias="SESSION_COOKIE_SECURE")
+    login_rate_limit_attempts: int = Field(default=10, ge=1, le=100, validation_alias="LOGIN_RATE_LIMIT_ATTEMPTS")
+    login_rate_limit_window_seconds: int = Field(
+        default=60,
+        ge=10,
+        le=3600,
+        validation_alias="LOGIN_RATE_LIMIT_WINDOW_SECONDS",
     )
 
     @field_validator(
@@ -49,7 +55,6 @@ class Settings(BaseSettings):
         "openai_api_key",
         "target_system_url",
         "target_system_api_token",
-        "operator_api_token",
         mode="before",
     )
     @classmethod

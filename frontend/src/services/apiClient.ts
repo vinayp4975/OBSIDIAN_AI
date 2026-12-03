@@ -13,18 +13,44 @@ export class ApiClientError extends Error {
   }
 }
 
-export async function apiGet<T>(path: string, timeoutMs = frontendEnv.requestTimeoutMs): Promise<T> {
+let currentCsrfToken: string | null = null;
+let onUnauthorizedCallback: (() => void) | null = null;
+
+export function setApiCsrfToken(token: string | null): void {
+  currentCsrfToken = token;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorizedCallback = handler;
+}
+
+async function request<T>(
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+  timeoutMs = frontendEnv.requestTimeoutMs,
+): Promise<T> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const url = `${frontendEnv.apiBaseUrl}${normalizedPath}`;
 
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (method !== 'GET' && currentCsrfToken) {
+    headers['X-CSRF-Token'] = currentCsrfToken;
+  }
+
   try {
     const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-      },
+      method,
+      credentials: 'include',
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
 
@@ -41,9 +67,13 @@ export async function apiGet<T>(path: string, timeoutMs = frontendEnv.requestTim
 
     if (!response.ok) {
       const errorEnvelope = parsed as Partial<ApiErrorEnvelope>;
+      const code = errorEnvelope.error?.code || 'HTTP_ERROR';
+      if (response.status === 401 && code === 'SESSION_EXPIRED' && onUnauthorizedCallback) {
+        onUnauthorizedCallback();
+      }
       throw new ApiClientError(
         errorEnvelope.error?.message || `Backend request failed with status ${response.status}`,
-        errorEnvelope.error?.code || 'HTTP_ERROR',
+        code,
         response.status,
       );
     }
@@ -68,4 +98,16 @@ export async function apiGet<T>(path: string, timeoutMs = frontendEnv.requestTim
   } finally {
     window.clearTimeout(timer);
   }
+}
+
+export function apiGet<T>(path: string, timeoutMs = frontendEnv.requestTimeoutMs): Promise<T> {
+  return request<T>('GET', path, undefined, timeoutMs);
+}
+
+export function apiPost<T>(path: string, body?: unknown, timeoutMs = frontendEnv.requestTimeoutMs): Promise<T> {
+  return request<T>('POST', path, body, timeoutMs);
+}
+
+export function apiPatch<T>(path: string, body?: unknown, timeoutMs = frontendEnv.requestTimeoutMs): Promise<T> {
+  return request<T>('PATCH', path, body, timeoutMs);
 }

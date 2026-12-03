@@ -1,12 +1,16 @@
+import uuid
+from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
+from app.core.auth import AuthenticatedUser, get_current_user
 from app.database.session import get_db
 from app.models.enums import IncidentSeverity, IncidentStatus
 from app.models.incident import Incident
 from app.models.service import Service
 from app.schemas.dashboard import DashboardSummaryResponse, ServiceHealthDistribution
 from app.schemas.incident import IncidentResponse
+from app.services.org_scope import resolve_read_org_ids
 from app.utils.responses import success_response
 
 router = APIRouter(prefix="/v1/dashboard", tags=["dashboard"])
@@ -14,14 +18,25 @@ router = APIRouter(prefix="/v1/dashboard", tags=["dashboard"])
 
 @router.get("/summary")
 def get_dashboard_summary(
+    organization_id: Optional[uuid.UUID] = None,
     include_seed: bool = Query(default=False),
+    current_user: AuthenticatedUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    seed_services_count = int(db.scalar(select(func.count(Service.id)).where(Service.is_seed.is_(True))) or 0)
-    seed_incidents_count = int(db.scalar(select(func.count(Incident.id)).where(Incident.is_seed.is_(True))) or 0)
+    allowed_org_ids = resolve_read_org_ids(current_user, organization_id)
 
-    service_filter = [] if include_seed else [Service.is_seed.is_(False)]
-    incident_filter = [] if include_seed else [Incident.is_seed.is_(False)]
+    org_service_filter = [Service.organization_id.in_(allowed_org_ids)] if allowed_org_ids is not None else []
+    org_incident_filter = [Incident.organization_id.in_(allowed_org_ids)] if allowed_org_ids is not None else []
+
+    seed_services_count = int(
+        db.scalar(select(func.count(Service.id)).where(*org_service_filter, Service.is_seed.is_(True))) or 0
+    )
+    seed_incidents_count = int(
+        db.scalar(select(func.count(Incident.id)).where(*org_incident_filter, Incident.is_seed.is_(True))) or 0
+    )
+
+    service_filter = org_service_filter + ([] if include_seed else [Service.is_seed.is_(False)])
+    incident_filter = org_incident_filter + ([] if include_seed else [Incident.is_seed.is_(False)])
 
     total_services = int(db.scalar(select(func.count(Service.id)).where(*service_filter)) or 0)
     total_incidents = int(db.scalar(select(func.count(Incident.id)).where(*incident_filter)) or 0)

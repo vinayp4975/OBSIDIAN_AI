@@ -25,6 +25,16 @@ class Incident(Base):
     __tablename__ = "incidents"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    environment_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("target_environments.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     incident_number: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -95,6 +105,8 @@ class Incident(Base):
             "priority_score IS NULL OR (priority_score >= 0 AND priority_score <= 100)",
             name="ck_incidents_priority_score_range",
         ),
+        Index("ix_incidents_organization_id", "organization_id"),
+        Index("ix_incidents_environment_id", "environment_id"),
         Index("ix_incidents_status", "status"),
         Index("ix_incidents_severity", "severity"),
         Index("ix_incidents_source", "source"),

@@ -149,3 +149,22 @@ class AuditOutcome(str, Enum):
     SUCCESS = "success"
     FAILURE = "failure"
     DENIED = "denied"
+
+
+class UserRole(str, Enum):
+    PROJECT_ADMIN = "PROJECT_ADMIN"
+    CLIENT_ADMIN = "CLIENT_ADMIN"
+
+
+class EnvironmentType(str, Enum):
+    DEVELOPMENT = "development"
+    TESTING = "testing"
+    DEMONSTRATION = "demonstration"
+    PRODUCTION = "production"
+
+
+class EnvironmentConnectionStatus(str, Enum):
+    NOT_CONNECTED = "not_connected"
+    CONNECTED = "connected"
+    UNREACHABLE = "unreachable"
+    UNCONFIGURED = "unconfigured"

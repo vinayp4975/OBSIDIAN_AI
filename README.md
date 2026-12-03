@@ -12,7 +12,7 @@ OBSIDIAN AI is a modular monolith platform designed to detect infrastructure inc
 
 Implemented and verified:
 - React 19 + Vite + TypeScript + Tailwind CSS v4 dark-mode operations shell with 7 navigation routes
-- Python 3.12 + FastAPI + Uvicorn modular backend with Pydantic v2 validation, configurable CORS, security headers, request logging, and centralized error handling
+- Python 3.12 + FastAPI + Uvicorn modular backend with Argon2id password hashing, HTTP-only session cookies, CSRF protection, and role-based access control (`PROJECT_ADMIN` / `CLIENT_ADMIN`)
 - Dedicated standalone PostgreSQL 18 instance stored inside the project at `database/data/` (port `5433`, database `obsidian_ai`, backups in `database/backups/`)
 - SQLAlchemy 2.0 + Psycopg 3 + Alembic migrations (`0001_initial_foundation`)
 - Live frontend-to-backend connectivity and readiness reporting (`/api/health`, `/api/ready`, `/api/v1/system/status`)
@@ -80,6 +80,12 @@ OBSIDIAN AI/
 4. **Apply Alembic migrations:**
    ```bash
    npm run db:migrate
+   ```
+
+5. **Bootstrap initial Project Admin account (secure CLI, no hardcoded passwords):**
+   ```bash
+   cd backend
+   .\.venv\Scripts\python.exe -m app.cli.bootstrap_admin
    ```
 
 ## Portability & Running on Another Computer
