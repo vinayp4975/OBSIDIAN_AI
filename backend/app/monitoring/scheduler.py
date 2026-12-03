@@ -13,6 +13,7 @@ from app.detection.detection_engine import evaluate_detection_rules
 from app.models.monitoring import MonitoringConfiguration
 from app.models.service import Service
 from app.monitoring.collectors.base import CollectorObservation
+from app.monitoring.collectors.client_api_collector import ClientApiCollector
 from app.monitoring.collectors.database_collector import DatabaseServiceCollector
 from app.monitoring.collectors.http_collector import HttpServiceCollector
 from app.monitoring.collectors.worker_collector import WorkerHeartbeatCollector
@@ -208,18 +209,20 @@ class MonitoringScheduler:
                                 obs = await DatabaseServiceCollector().collect(svc, cfg, allowed_hosts)
                             elif cfg.collector_type == "worker":
                                 obs = await WorkerHeartbeatCollector(db).collect(svc, cfg, allowed_hosts)
+                            elif cfg.collector_type == "client_api":
+                                obs = await ClientApiCollector(db).collect(svc, cfg, allowed_hosts)
                             else:
                                 obs = await HttpServiceCollector().collect(svc, cfg, allowed_hosts)
                             return svc.id, obs, None
                         except Exception as exc:
                             return svc.id, None, f"{type(exc).__name__}: {exc}"
 
-                # Note: WorkerHeartbeatCollector reads db synchronously inside async; run sequentially for worker
+                # Note: WorkerHeartbeatCollector and ClientApiCollector read db synchronously inside async; run sequentially
                 # and concurrently for network collectors to keep SQLAlchemy Session thread/task-safe.
                 network_tasks = [
-                    _collect_one(svc, cfg) for svc, cfg in rows if cfg.collector_type != "worker"
+                    _collect_one(svc, cfg) for svc, cfg in rows if cfg.collector_type not in {"worker", "client_api"}
                 ]
-                worker_pairs = [(svc, cfg) for svc, cfg in rows if cfg.collector_type == "worker"]
+                worker_pairs = [(svc, cfg) for svc, cfg in rows if cfg.collector_type in {"worker", "client_api"}]
 
                 results: list[tuple[uuid.UUID, Optional[CollectorObservation], Optional[str]]] = []
                 if network_tasks:

@@ -87,3 +87,7 @@ erDiagram
 - **`VerificationStatus` enum (`app/models/enums.py`):** Extended with `partially_recovered`, `unstable`, and `inconclusive`.
 - **`verification_results` (`app/models/execution.py`):** Extended with `organization_id`, `environment_id`, `service_id`, `verification_score`, `recovery_attribution`, `stabilization_required_count`, `stabilization_observed_count`, `stabilization_started_at`, `last_observation_at`, `seen_observation_ids`, `verification_deadline`, `is_active`, partial unique index `uq_verification_results_active_incident`, and nullable `execution_id`.
 - **`incidents` (`app/models/incident.py`):** Extended with `recurrence_of_incident_id`, `recurrence_count`, `recovery_attribution`, and `escalation_reason`.
+
+### Stage 9 Schema Additions (`0011_demo_environment_integration`)
+- **`infrastructure_connections` (`app/models/integrations.py`):** Extended with `recovery_credential_encrypted` and `simulator_credential_encrypted` to separate recovery and sandbox simulator credentials from monitoring credentials.
+- **Isolated `nova_store` Database (`demo-environment/backend/app/models.py`):** Separate PostgreSQL database containing `nova_products`, `nova_orders`, `nova_order_items`, `nova_worker_heartbeats`, `nova_sandbox_state`, `nova_recovery_operations`, `nova_telemetry_counters`, and `nova_webhook_deliveries`.

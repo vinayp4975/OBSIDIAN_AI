@@ -1,7 +1,15 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 8 — Independent Recovery Verification, Intelligent Escalation & Recurrence Detection (Completed & Verified)
+**Current Stage:** Stage 9 — Independent Customer Application (NOVA STORE), Hybrid Infrastructure Connection & Controlled Failure Simulator (Completed & Verified)
 **Last Updated:** 2026-12-03
+
+## Completed Tasks (Stage 9)
+
+- Built **NOVA STORE** (`demo-environment/`) as a genuinely independent customer e-commerce application with isolated `nova_store` PostgreSQL database, 16 synthetic products, cart/demo checkout, background order-processing worker (`nova-worker`), and independent Integration Service (`:8001`) with strictly scoped monitoring, recovery, and simulator tokens.
+- Applied incremental Alembic migration `0011_demo_environment_integration` adding `recovery_credential_encrypted` and `simulator_credential_encrypted` on `infrastructure_connections`.
+- Implemented `ClientApiCollector` (`client_api_collector.py`) for continuous Client Integration API `/observations` polling, separated recovery credential usage in `client_adapter.py`, `external_service_key` dispatch in `execution/engine.py`, `service_unavailability` policy category + `recovery_actions` capability validation, and elapsed stabilization time enforcement (`VERIFICATION_STABILIZATION_SECONDS`).
+- Implemented sandbox-restricted `/api/v1/simulator/*` (`simulator.py`) and `ClientFailureSimulatorPage.tsx` supporting 10 controlled scenarios (A–J) and non-destructive demonstration reset.
+- Verified `30/30` Pytest tests (including inter-process Stage 9 OBSIDIAN ↔ NOVA STORE tests), `12/12` Vitest tests, `2/2` NOVA STORE tests, `demo:check`, `typecheck`, `lint`, and `build`.
 
 ## Completed Tasks (Stage 8)
 
@@ -77,10 +85,9 @@
 
 ## Verified Functionality
 
-- `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`: All passing (0 errors, 0 warnings).
-- `npm run test`: **28/28** Pytest backend tests + **11/11** Vitest frontend tests passing.
+- `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run demo:check`: All passing (0 errors, 0 warnings).
+- `npm run test` + `npm run demo:test`: **30/30** Pytest backend tests + **12/12** Vitest frontend tests + **2/2** NOVA STORE tests passing.
 
 ## Deliberately Deferred Features
 
-- Stage 9 Separate Demo IT Environment & Failure Simulator
 - Stage 10 Audit, Analytics, Business Impact & Reporting

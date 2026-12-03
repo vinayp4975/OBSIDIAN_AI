@@ -114,6 +114,10 @@ If moving the `OBSIDIAN AI` project directory or its hard disk to another Window
 | `npm run db:status` | Check dedicated PostgreSQL 18 status |
 | `npm run db:migrate` | Run `alembic -c database/alembic.ini upgrade head` |
 | `npm run db:seed` | Run optional idempotent development seed script (`database/seeds/dev_seed.py`) |
+| `npm run demo:setup` | Initialize isolated `nova_store` PostgreSQL DB, seed 16 products, and install NOVA STORE frontend deps |
+| `npm run demo:dev` | Start NOVA STORE App API (`:8000`), Integration (`:8001`), Worker, and Storefront (`:5174`) |
+| `npm run demo:check` | Compile-check NOVA STORE Python services and typecheck/build NOVA STORE frontend |
+| `npm run demo:test` | Run NOVA STORE independent unit and sandbox integration tests |
 
 ## Development Access Mode & Direct Workspace Routing
 

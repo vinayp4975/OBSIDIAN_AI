@@ -22,6 +22,8 @@ class AdvancedConnectTestRequest(BaseModel):
     website_url: Optional[str] = Field(default=None, max_length=500)
     integration_api_url: str = Field(..., min_length=7, max_length=500)
     connection_credential: str = Field(..., min_length=4, max_length=256)
+    recovery_credential: Optional[str] = Field(default=None, min_length=4, max_length=256)
+    simulator_credential: Optional[str] = Field(default=None, min_length=4, max_length=256)
     environment_name: str = Field(default="production", min_length=2, max_length=100)
     environment_type: Literal["development", "testing", "demonstration", "production"] = "production"
 

@@ -128,3 +128,8 @@ All operational, client-management, and state-changing endpoints require an auth
 - `GET /api/v1/verifications/{id}` — Retrieve detailed verification state, check outcomes, stabilization progress, and before/after comparison
 - `POST /api/v1/incidents/{id}/verifications/start` — Start or retrieve an active independent verification run for an incident
 - `POST /api/v1/verifications/{id}/reassess` — Trigger immediate reassessment of an active verification against fresh observations
+
+### Stage 9 Failure Simulator Endpoints (`/api/v1/simulator`)
+- `GET /api/v1/simulator/status` — Retrieve connected demonstration sandbox status, service states, predefined scenarios (A–J), and OBSIDIAN's independently observed incidents
+- `POST /api/v1/simulator/activate` — Activate a predefined sandbox scenario on a verified `demonstration` connection (`X-CSRF-Token`, `403` on `production`)
+- `POST /api/v1/simulator/reset` — Reset sandbox application state to healthy while preserving OBSIDIAN incident/audit history (`X-CSRF-Token`)

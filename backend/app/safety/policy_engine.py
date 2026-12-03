@@ -21,6 +21,7 @@ RISK_ORDER: dict[str, int] = {
 DEFAULT_GLOBAL_POLICY_CONFIG: dict[str, Any] = {
     "allowed_action_categories": [
         "availability",
+        "service_unavailability",
         "http_5xx",
         "reachability",
         "error_spike",

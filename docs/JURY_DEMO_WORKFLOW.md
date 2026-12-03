@@ -1,0 +1,33 @@
+# OBSIDIAN AI — Jury Demonstration Workflow (Two Independent Applications)
+
+This repeatable workflow demonstrates **OBSIDIAN AI** (`http://localhost:5173`) autonomously monitoring, investigating, recovering, and independently verifying **NOVA STORE** (`http://localhost:5174`).
+
+## 1. Pre-Demo Startup
+
+1. Ensure PostgreSQL 18 is running: `npm run db:status` (or `npm run db:start`).
+2. Start **OBSIDIAN AI** (`:5173` frontend, `:5000` backend):
+   ```bash
+   npm run dev
+   ```
+3. Start **NOVA STORE** (`:5174` storefront, `:8000` API, `:8001` integration, worker):
+   ```bash
+   npm run demo:dev
+   ```
+
+## 2. Two-Window Live Setup
+
+- **Window 1 (Customer Application):** Open `http://localhost:5174` (**NOVA STORE**). Browse the 16 seeded products, add an item to the bag, and place a demo order. Show the order transitioning `pending_processing -> processed` in **Demo Orders**.
+- **Window 2 (OBSIDIAN Client Admin):** Open `http://localhost:5173/client`.
+  - In **My Infrastructure → Connect Infrastructure → Advanced Connect**, connect `http://127.0.0.1:8001` with `Environment Type = Demonstration Sandbox` and the scoped monitoring, recovery, and simulator tokens from `demo-environment/.env` (or run `bootstrap_obsidian_connection.py`).
+  - Show the 4 discovered services (`nova-storefront`, `nova-api`, `nova-postgres`, `nova-worker`) and dependency graph in **Overview** and **My Infrastructure**.
+
+## 3. Closed-Loop Incident Lifecycle
+
+1. **Inject Controlled Failure:** In OBSIDIAN **Failure Simulator** (`/client/failure-simulator`), activate **Scenario B: Application API Unavailable**.
+2. **Customer Impact (Window 1):** Refresh NOVA STORE (`http://localhost:5174`) — product loading genuinely fails with HTTP 503.
+3. **Automatic Detection & Notification (Window 2):** OBSIDIAN detects the outage via webhook + continuous `ClientApiCollector` polling without manual incident creation, deduplicates signals into a single incident, and emits a notification.
+4. **Investigation & Planning:** Open **AI Investigation** and **Runbooks & Recovery** to inspect evidence, blast radius, What-If simulation, and Safety Gate readiness.
+5. **Assisted Approval & Controlled Execution:** Switch **Agent Control** to `Assisted`, approve the `api-service-recovery` plan in **Approvals**, and observe execution in **Runbooks & Recovery → Execution Timeline**.
+6. **Independent Verification (Stage 8):** Watch the **Verification** tab collect 3 distinct healthy observations before marking the incident `resolved`.
+7. **Restored Storefront (Window 1):** Refresh NOVA STORE (`http://localhost:5174`) and confirm the catalogue loads normally again.
+8. **False Recovery / Reset:** Optionally demonstrate **Scenario H (False Recovery)** to show OBSIDIAN blocking premature resolution, then click **Reset Demonstration** to restore baseline while preserving OBSIDIAN audit history.

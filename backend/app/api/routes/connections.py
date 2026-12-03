@@ -302,6 +302,9 @@ async def confirm_advanced_connection(
         connection_mode="advanced_connect",
         website_url=payload.website_url,
         integration_api_url=payload.integration_api_url,
+        outbound_credential_encrypted=payload.connection_credential,
+        recovery_credential_encrypted=payload.recovery_credential,
+        simulator_credential_encrypted=payload.simulator_credential,
         inbound_key_hash=hash_token(raw_inbound_key),
         inbound_key_prefix=raw_inbound_key[:14],
         status="connected",
@@ -344,14 +347,32 @@ async def confirm_advanced_connection(
         if health_ep and (payload.website_url or payload.integration_api_url):
             cfg = db.scalar(select(MonitoringConfiguration).where(MonitoringConfiguration.service_id == svc.id))
             if cfg is None:
+                is_nova = manifest.get("application_name") == "NOVA STORE"
+                if svc.service_type == "worker":
+                    c_type = "worker"
+                    t_url = payload.integration_api_url
+                    h_ep = str(health_ep)
+                elif is_nova and svc.service_type == "application" and payload.website_url:
+                    c_type = "http"
+                    t_url = payload.website_url
+                    h_ep = "/storefront-health"
+                elif is_nova:
+                    c_type = "client_api"
+                    t_url = payload.integration_api_url
+                    h_ep = "/observations"
+                else:
+                    c_type = "http"
+                    t_url = payload.website_url or payload.integration_api_url
+                    h_ep = str(health_ep)
                 db.add(
                     MonitoringConfiguration(
                         service_id=svc.id,
                         organization_id=org_id,
                         environment_id=env.id,
-                        collector_type="worker" if svc.service_type == "worker" else "http",
-                        target_url=payload.website_url or payload.integration_api_url,
-                        health_endpoint=str(health_ep),
+                        collector_type=c_type,
+                        target_url=t_url,
+                        health_endpoint=h_ep,
+                        grace_period_seconds=0 if payload.environment_type == "demonstration" else 30,
                         is_enabled=True,
                         is_approved=True,
                     )

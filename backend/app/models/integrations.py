@@ -36,6 +36,8 @@ class InfrastructureConnection(Base):
     website_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     integration_api_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     outbound_credential_encrypted: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    recovery_credential_encrypted: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    simulator_credential_encrypted: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     inbound_key_hash: Mapped[Optional[str]] = mapped_column(String(128), unique=True, nullable=True)
     inbound_key_prefix: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending_verification")

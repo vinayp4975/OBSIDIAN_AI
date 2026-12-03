@@ -92,3 +92,7 @@
   3. **Dependency & Attribution Separation:** Unhealthy hard dependencies yield `partially_recovered`; rollback verification does not resolve the original incident; natural/human recovery is attributed separately and excluded from `automation_success_rate` numerator.
   4. **Stage 9 Integration Contract:** Stage 9 Demo IT Environment will emit independent `/health` probes, structured logs, and metrics through Advanced Connect so Stage 8 verifies genuine external app recovery end-to-end.
 - **Rationale:** Ensures closed-loop reliability, prevents false recovery, and keeps operational KPIs honest.
+
+### ADR-017: Independent NOVA STORE Sandbox & Scoped Credentials (Stage 9)
+- **Decision:** Run NOVA STORE (`demo-environment/`) as a completely separate application stack (`:5174`, `:8000`, `:8001`, worker) with an isolated `nova_store` PostgreSQL database and strictly separated monitoring, recovery, and simulator bearer tokens, communicating with OBSIDIAN AI solely via documented integration/ingestion APIs.
+- **Rationale:** Proves genuine multi-source incident awareness, prevents simulator shortcuts from bypassing OBSIDIAN's detection/investigation/verification pipeline, and enforces least-privilege credential boundaries.

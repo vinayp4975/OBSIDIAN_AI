@@ -69,6 +69,12 @@ def validate_environment_capabilities(
                 advertised.add(cap_key)
                 if conn.status == "connected" and conn.last_verified_at is not None:
                     validated.add(cap_key)
+            elif cap_key == "recovery_actions" and isinstance(enabled, list):
+                for action_cap in enabled:
+                    if isinstance(action_cap, str):
+                        advertised.add(action_cap)
+                        if conn.status == "connected" and conn.last_verified_at is not None:
+                            validated.add(action_cap)
 
     details: list[dict[str, Any]] = []
     missing: list[str] = []

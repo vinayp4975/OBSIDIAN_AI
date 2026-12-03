@@ -340,7 +340,7 @@ async def run_execution(
             last_res = await dispatch_recovery_action(
                 conn,
                 action_key=step.action_key,
-                service_key=service.service_key,
+                service_key=(service.metadata_json or {}).get("external_service_key") or service.service_key,
                 parameters={},
                 execution_id=str(execution.id),
                 idempotency_key=step.idempotency_key or f"{execution.id}:{step.step_order}",
@@ -568,7 +568,7 @@ async def execute_rollback(
     res = await dispatch_rollback_action(
         conn,
         rollback_action_key=rb_action_key,
-        service_key=service.service_key,
+        service_key=(service.metadata_json or {}).get("external_service_key") or service.service_key,
         pre_action_state=original_execution.pre_action_state or {},
         execution_id=str(rb_exe.id),
         idempotency_key=idem_key,

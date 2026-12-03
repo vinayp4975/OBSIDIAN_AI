@@ -79,6 +79,9 @@ class Settings(BaseSettings):
         default="localhost,127.0.0.1,::1",
         validation_alias="MONITORING_ALLOWED_HOSTS",
     )
+    verification_stabilization_seconds: int = Field(
+        default=10, ge=0, le=300, validation_alias="VERIFICATION_STABILIZATION_SECONDS"
+    )
     telemetry_ingest_secret: Optional[str] = Field(default=None, validation_alias="TELEMETRY_INGEST_SECRET")
     integration_encryption_key: Optional[str] = Field(default=None, validation_alias="INTEGRATION_ENCRYPTION_KEY")
 

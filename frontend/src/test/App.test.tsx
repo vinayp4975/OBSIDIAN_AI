@@ -1613,4 +1613,104 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
       expect(screen.getByText(/Before Recovery/i)).toBeInTheDocument();
     });
   });
+
+  it('renders Stage 9 Client Admin Failure Simulator with connected NOVA STORE sandbox and scenarios', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'u-cli-9',
+                  email: 'nova@novastore.example',
+                  display_name: 'Nova Client Admin',
+                  role: 'CLIENT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [{ id: 'org-nova', name: 'NOVA STORE Corp', slug: 'nova-store' }],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { csrf_token: 'c-9' } }) };
+        }
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/simulator/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                connected: true,
+                reachable: true,
+                sandbox: {
+                  connection_id: 'conn-nova',
+                  connection_name: 'NOVA STORE',
+                  environment_id: 'env-nova',
+                  environment_name: 'nova-sandbox',
+                  environment_type: 'demonstration',
+                  website_url: 'http://127.0.0.1:5174',
+                  integration_api_url: 'http://127.0.0.1:8001',
+                },
+                active_scenario: null,
+                scenario_started_at: null,
+                scenario_expires_at: null,
+                services: {
+                  'nova-storefront': { health_status: 'healthy' },
+                  'nova-api': { health_status: 'healthy' },
+                },
+                scenarios: [
+                  {
+                    id: 'api_unavailable',
+                    code: 'B',
+                    name: 'Application API Unavailable',
+                    description: 'Makes NOVA Application API fail product and order requests.',
+                    expected_symptoms: 'Product loading and checkout fail with HTTP 503.',
+                    affected_service: 'nova-api',
+                  },
+                ],
+                observed_incidents: [],
+              },
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ success: true, data: { items: [], total: 0 } }) };
+      }),
+    );
+
+    renderWithAuth(['/client/failure-simulator']);
+    await waitFor(() => {
+      expect(screen.getByText('NOVA STORE')).toBeInTheDocument();
+      expect(screen.getByText(/Scenario B: Application API Unavailable/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Reset Demonstration/i })).toBeInTheDocument();
+    });
+  });
 });

@@ -12,8 +12,9 @@ def _build_recovery_headers(conn: InfrastructureConnection, idempotency_key: str
         "X-Obsidian-Idempotency-Key": idempotency_key,
         "X-Obsidian-Execution-Id": execution_id,
     }
-    if conn.outbound_credential_encrypted:
-        headers["Authorization"] = f"Bearer {conn.outbound_credential_encrypted}"
+    recovery_cred = getattr(conn, "recovery_credential_encrypted", None) or conn.outbound_credential_encrypted
+    if recovery_cred:
+        headers["Authorization"] = f"Bearer {recovery_cred}"
     return headers
 
 

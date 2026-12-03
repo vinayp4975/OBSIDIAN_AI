@@ -21,7 +21,11 @@
     "db:stop": "powershell -ExecutionPolicy Bypass -File database/scripts/stop-postgres.ps1",
     "db:status": "powershell -ExecutionPolicy Bypass -File database/scripts/status-postgres.ps1",
     "db:backup": "powershell -ExecutionPolicy Bypass -File database/scripts/backup-postgres.ps1",
-    "db:seed": "backend\\.venv\\Scripts\\python.exe database/seeds/dev_seed.py"
+    "db:seed": "backend\\.venv\\Scripts\\python.exe database/seeds/dev_seed.py",
+    "demo:setup": "backend\\.venv\\Scripts\\python.exe demo-environment/scripts/setup_db.py && npm install --prefix demo-environment/frontend",
+    "demo:dev": "concurrently --names \"NOVA-API,NOVA-INT,NOVA-WRK,NOVA-WEB\" --prefix-colors \"green,yellow,blue,cyan\" \"backend\\.venv\\Scripts\\python.exe demo-environment/backend/app/main.py\" \"backend\\.venv\\Scripts\\python.exe demo-environment/integration/main.py\" \"backend\\.venv\\Scripts\\python.exe demo-environment/worker/worker.py\" \"npm --prefix demo-environment/frontend run dev\"",
+    "demo:check": "backend\\.venv\\Scripts\\python.exe -m compileall -q demo-environment/backend demo-environment/integration demo-environment/worker && npm --prefix demo-environment/frontend run typecheck && npm --prefix demo-environment/frontend run build",
+    "demo:test": "backend\\.venv\\Scripts\\python.exe -m pytest demo-environment/tests"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

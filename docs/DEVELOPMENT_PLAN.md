@@ -43,4 +43,10 @@
     - End-to-end integration, RBAC & organization isolation testing, AI accuracy evaluation, recovery/rollback/approval/safety testing, database integrity, performance optimization, deployment, documentation, and repeatable jury demonstration.
 
 14. **STAGE 12 — PRODUCTION RELEASE HARDENING & MANDATORY AUTHENTICATION** *(Priority: P0 — Mandatory Release Gate)*
-    - Disable and remove temporary local development access (`APP_ENV=production`, `DEV_ACCESS_ENABLED=false`), restore mandatory `/login` entry for all unauthenticated users, and verify production authentication, RBAC, and organization isolation end-to-end.
+- **Stage 9 — Independent Customer Application (NOVA STORE), Hybrid Infrastructure Connection & Failure Simulator (Completed):**
+  - Built independent NOVA STORE storefront (`:5174`), Application API (`:8000`), Order Worker, and Integration Service (`:8001`) backed by isolated `nova_store` PostgreSQL (`demo-environment/`).
+  - Resolved Stage 9 integration gaps (`ClientApiCollector`, separated recovery/simulator credentials via `0011_demo_environment_integration`, `external_service_key` dispatch, stabilization elapsed-time check) and implemented sandbox-only `/api/v1/simulator/*` + `ClientFailureSimulatorPage.tsx`.
+- **Stage 10–12 (Remaining):**
+  - Stage 10: Full Business Impact & Reporting.
+  - Stage 11: Hardening & Polish.
+  - Stage 12: Disable and remove temporary local development access (`APP_ENV=production`, `DEV_ACCESS_ENABLED=false`), restore mandatory `/login` entry for all unauthenticated users, and verify production authentication, RBAC, and organization isolation end-to-end.

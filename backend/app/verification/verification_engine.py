@@ -438,6 +438,34 @@ def evaluate_verification(
             verification.verification_status = VerificationStatus.PENDING.value
             verification.summary = "Awaiting fresh independent observations."
     elif verification.stabilization_observed_count >= verification.stabilization_required_count:
+        import os
+        from app.config.settings import get_settings
+
+        settings = get_settings()
+        min_elapsed = (
+            0
+            if (settings.app_env == "test" or os.environ.get("PYTEST_CURRENT_TEST"))
+            else settings.verification_stabilization_seconds
+        )
+        elapsed_seconds = (
+            (eval_now - verification.stabilization_started_at).total_seconds()
+            if verification.stabilization_started_at is not None
+            else 0.0
+        )
+        if elapsed_seconds < min_elapsed:
+            verification.verification_status = VerificationStatus.PENDING.value
+            verification.summary = (
+                f"Stabilizing ({verification.stabilization_observed_count}/{verification.stabilization_required_count} observations, "
+                f"{int(elapsed_seconds)}s/{min_elapsed}s elapsed)."
+            )
+            verification.result_data = {
+                **(verification.result_data or {}),
+                "checks": check_results,
+                "before_after": before_after,
+                "timeline": timeline,
+            }
+            db.flush()
+            return verification
         # VERIFIED!
         verification.verification_status = VerificationStatus.VERIFIED.value
         verification.is_active = False

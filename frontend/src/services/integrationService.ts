@@ -71,6 +71,8 @@ export function testAdvancedConnection(payload: {
   website_url?: string;
   integration_api_url: string;
   connection_credential: string;
+  recovery_credential?: string;
+  simulator_credential?: string;
   environment_name: string;
   environment_type: 'development' | 'testing' | 'demonstration' | 'production';
 }): Promise<{
@@ -89,6 +91,8 @@ export function confirmAdvancedConnection(payload: {
   website_url?: string;
   integration_api_url: string;
   connection_credential: string;
+  recovery_credential?: string;
+  simulator_credential?: string;
   environment_name: string;
   environment_type: 'development' | 'testing' | 'demonstration' | 'production';
 }): Promise<{

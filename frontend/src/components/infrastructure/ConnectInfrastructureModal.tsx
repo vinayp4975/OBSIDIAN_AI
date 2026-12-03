@@ -28,6 +28,8 @@ export function ConnectInfrastructureModal({
   const [envType, setEnvType] = useState<'development' | 'testing' | 'demonstration' | 'production'>('production');
   const [apiUrl, setApiUrl] = useState('');
   const [credential, setCredential] = useState('');
+  const [recoveryCredential, setRecoveryCredential] = useState('');
+  const [simulatorCredential, setSimulatorCredential] = useState('');
 
   const [testing, setTesting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -78,6 +80,8 @@ export function ConnectInfrastructureModal({
         website_url: websiteUrl.trim() || undefined,
         integration_api_url: apiUrl.trim(),
         connection_credential: credential.trim(),
+        recovery_credential: recoveryCredential.trim() || undefined,
+        simulator_credential: simulatorCredential.trim() || undefined,
         environment_name: envName.trim(),
         environment_type: envType,
       });
@@ -103,6 +107,8 @@ export function ConnectInfrastructureModal({
         website_url: websiteUrl.trim() || undefined,
         integration_api_url: apiUrl.trim(),
         connection_credential: credential.trim(),
+        recovery_credential: recoveryCredential.trim() || undefined,
+        simulator_credential: simulatorCredential.trim() || undefined,
         environment_name: envName.trim(),
         environment_type: envType,
       });
@@ -291,11 +297,59 @@ export function ConnectInfrastructureModal({
                       required
                       value={credential}
                       onChange={(e) => setCredential(e.target.value)}
-                      placeholder="Enter integration credential"
+                      placeholder="Enter monitoring integration credential"
                       className="w-full rounded-xl border border-[#E5E7EB] py-2 pl-9 pr-3"
                     />
                   </div>
                 </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="block">
+                    <span className="font-medium text-[#111827]">Website URL (Optional)</span>
+                    <input
+                      value={websiteUrl}
+                      onChange={(e) => setWebsiteUrl(e.target.value)}
+                      placeholder="http://127.0.0.1:5174"
+                      className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="font-medium text-[#111827]">Environment Type</span>
+                    <select
+                      value={envType}
+                      onChange={(e) =>
+                        setEnvType(e.target.value as 'development' | 'testing' | 'demonstration' | 'production')
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2"
+                    >
+                      <option value="production">Production</option>
+                      <option value="demonstration">Demonstration Sandbox</option>
+                      <option value="testing">Testing</option>
+                      <option value="development">Development</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="block">
+                    <span className="font-medium text-[#111827]">Recovery Credential (Scoped)</span>
+                    <input
+                      type="password"
+                      value={recoveryCredential}
+                      onChange={(e) => setRecoveryCredential(e.target.value)}
+                      placeholder="Optional separate recovery token"
+                      className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="font-medium text-[#111827]">Simulator Credential (Sandbox)</span>
+                    <input
+                      type="password"
+                      value={simulatorCredential}
+                      onChange={(e) => setSimulatorCredential(e.target.value)}
+                      placeholder="Demonstration sandbox only"
+                      className="mt-1 w-full rounded-xl border border-[#E5E7EB] px-3 py-2"
+                    />
+                  </label>
+                </div>
 
                 {discovered ? (
                   <div className="rounded-xl border border-[#7C3AED]/30 bg-[#F0E9FF]/40 p-3 space-y-2">
