@@ -1,7 +1,12 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 9A — Independent NOVA STORE Project Relocation, Path Correction & Integration Verification (Completed & Verified)
+**Current Stage:** Stage 9B — Development Access Regression Fix & Workspace Availability (Completed & Verified)
 **Last Updated:** 2026-12-03
+
+## Completed Tasks (Stage 9B)
+
+- Fixed recurring workspace-locking root causes: updated Vite `/api` proxy target to `http://127.0.0.1:5000`, added `503 DATABASE_UNAVAILABLE` handling and deterministic `dev-sandbox-org` ordering in `/api/v1/auth/dev-session`, and updated `AuthContext` + `ProtectedRoute` + `RootRoute` to distinguish backend/DB/dev-session errors with Retry instead of silently locking workspaces to `/login`.
+- Added `npm run dev:check` (`app/cli/dev_check.py`) and `backend/tests/test_stage9b_dev_access_regression.py` (`31/31` Pytest, `13/13` Vitest).
 
 ## Completed Tasks (Stage 9 & Stage 9A)
 

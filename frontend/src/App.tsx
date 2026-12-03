@@ -28,11 +28,32 @@ import { LoginPage } from './pages/Login/LoginPage';
 import { OverviewPage } from './pages/Overview/OverviewPage';
 
 function RootRoute() {
-  const { user, initializing, devAccessEnabled } = useAuth();
+  const { user, initializing, devAccessEnabled, backendAvailable, databaseStatus, authError, retryAuthInit } = useAuth();
   if (initializing) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F7F7FB] text-sm text-[#64748B]">
         Verifying session...
+      </div>
+    );
+  }
+  if (!backendAvailable || databaseStatus === 'unhealthy') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F7FB] px-4">
+        <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xs">
+          <h1 className="text-base font-semibold text-[#111827]">
+            {!backendAvailable ? 'OBSIDIAN Backend Unavailable' : 'PostgreSQL Database Unavailable'}
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+            {authError || 'Ensure PostgreSQL (npm run db:start) and the backend (npm run dev:backend) are running.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => void retryAuthInit()}
+            className="mt-4 rounded-xl bg-[#7C3AED] px-4 py-2 text-xs font-medium text-white hover:bg-[#6D28D9]"
+          >
+            Retry Connection
+          </button>
+        </div>
       </div>
     );
   }

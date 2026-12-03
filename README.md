@@ -105,6 +105,7 @@ If moving the `OBSIDIAN AI` project directory or its hard disk to another Window
 | `npm run dev` | Run frontend (`:5173`) and FastAPI backend (`:5000`) concurrently |
 | `npm run dev:frontend` | Start Vite dev server at `http://localhost:5173` |
 | `npm run dev:backend` | Start Uvicorn FastAPI server at `http://localhost:5000` |
+| `npm run dev:check` | Verify `DEV_ACCESS_ENABLED`, PostgreSQL health, and admin/client dev-session flows |
 | `npm run build` | Type-check and build frontend for production |
 | `npm run typecheck` | Run TypeScript strict type-checking on frontend |
 | `npm run lint` | Run ESLint on frontend |

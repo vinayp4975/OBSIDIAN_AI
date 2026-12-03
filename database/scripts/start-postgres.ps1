@@ -27,5 +27,9 @@ if ($LASTEXITCODE -eq 0) {
 
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $resolvedLogFile) | Out-Null
 
-& $pgCtl -D $resolvedDataDir -l $resolvedLogFile start
+& $pgCtl -D $resolvedDataDir -l $resolvedLogFile -w start
+if ($LASTEXITCODE -ne 0) {
+  exit $LASTEXITCODE
+}
+& $pgCtl -D $resolvedDataDir status
 exit $LASTEXITCODE

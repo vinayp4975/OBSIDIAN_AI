@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from app.config.settings import get_settings
 from app.core.auth import AuthenticatedUser, get_current_user, require_csrf
@@ -249,31 +250,40 @@ def create_dev_session(
         settings.dev_admin_email if payload.workspace == "admin" else settings.dev_client_email
     )
 
-    user = db.scalar(select(User).where(User.email == target_email))
-    if user is None or not user.is_active or user.role != expected_role:
-        raise AppError(
-            "Development workspace account is not configured. Run npm run db:seed.",
-            status_code=409,
-            code="DEV_ACCOUNTS_NOT_CONFIGURED",
-        )
-
-    orgs = _load_user_organizations(db, user)
-    if payload.workspace == "client":
-        if not any(org.org_key == settings.dev_org_key for org in orgs) and not orgs:
+    try:
+        user = db.scalar(select(User).where(User.email == target_email))
+        if user is None or not user.is_active or user.role != expected_role:
             raise AppError(
-                "Development test organization membership is not configured. Run npm run db:seed.",
+                "Development workspace account is not configured. Run npm run db:seed.",
                 status_code=409,
                 code="DEV_ACCOUNTS_NOT_CONFIGURED",
             )
 
-    return _issue_session_response(
-        db=db,
-        user=user,
-        orgs=orgs,
-        request=request,
-        action="auth.dev_login_success",
-        event_data={"role": user.role, "workspace": payload.workspace, "dev_access": True},
-    )
+        orgs = _load_user_organizations(db, user)
+        if payload.workspace == "client":
+            if not any(org.org_key == settings.dev_org_key for org in orgs) and not orgs:
+                raise AppError(
+                    "Development test organization membership is not configured. Run npm run db:seed.",
+                    status_code=409,
+                    code="DEV_ACCOUNTS_NOT_CONFIGURED",
+                )
+            # Ensure isolated dev-sandbox-org is deterministically ordered first
+            orgs = sorted(orgs, key=lambda o: (0 if o.org_key == settings.dev_org_key else 1, o.name))
+
+        return _issue_session_response(
+            db=db,
+            user=user,
+            orgs=orgs,
+            request=request,
+            action="auth.dev_login_success",
+            event_data={"role": user.role, "workspace": payload.workspace, "dev_access": True},
+        )
+    except OperationalError as exc:
+        raise AppError(
+            "PostgreSQL database is unavailable. Run npm run db:start.",
+            status_code=503,
+            code="DATABASE_UNAVAILABLE",
+        ) from exc
 
 
 @router.post("/logout")

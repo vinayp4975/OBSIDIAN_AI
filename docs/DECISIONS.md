@@ -96,3 +96,7 @@
 ### ADR-017: Independent NOVA STORE Sandbox & Scoped Credentials (Stage 9)
 - **Decision:** Run NOVA STORE (`E:\DEMO TEST - [NOVA STORE]\`) as a completely separate application stack (`:5174`, `:8000`, `:8001`, worker) with an isolated `nova_store` PostgreSQL database and strictly separated monitoring, recovery, and simulator bearer tokens, communicating with OBSIDIAN AI solely via documented integration/ingestion APIs.
 - **Rationale:** Proves genuine multi-source incident awareness, prevents simulator shortcuts from bypassing OBSIDIAN's detection/investigation/verification pipeline, and enforces least-privilege credential boundaries.
+
+### ADR-018: Explicit Infrastructure Error States Over Silent `/login` Redirects (Stage 9B)
+- **Decision:** Distinguish backend/database unavailability and dev-session initialization failures in `AuthContext` and `ProtectedRoute` with an explicit diagnostic panel and Retry action, rather than falling back to `/login` when `DEV_ACCESS_ENABLED=true`.
+- **Rationale:** Prevents transient DB/backend startup races or IPv6 proxy mismatches (`localhost` vs `127.0.0.1`) from locking developers out of workspaces during Stages 3–11 while keeping backend authentication and Stage 12 production enforcement intact.

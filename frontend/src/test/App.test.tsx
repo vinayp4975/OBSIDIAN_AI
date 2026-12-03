@@ -22,10 +22,33 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
   it('redirects unauthenticated users to /login and validates login inputs', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 401,
-        json: async () => ({ success: false, error: { code: 'UNAUTHORIZED', message: 'Auth required' } }),
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                devAccessEnabled: false,
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        return {
+          ok: false,
+          status: 401,
+          json: async () => ({ success: false, error: { code: 'UNAUTHORIZED', message: 'Auth required' } }),
+        };
       }),
     );
 
@@ -1711,6 +1734,42 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
       expect(screen.getByText('NOVA STORE')).toBeInTheDocument();
       expect(screen.getByText(/Scenario B: Application API Unavailable/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Reset Demonstration/i })).toBeInTheDocument();
+    });
+  });
+
+  it('shows diagnostic error with Retry instead of locking to /login when backend or database is unavailable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'unhealthy', provider: 'postgresql', message: 'PostgreSQL offline' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                devAccessEnabled: true,
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        return { ok: false, status: 401, json: async () => ({ success: false }) };
+      }),
+    );
+
+    renderWithAuth(['/client/incidents']);
+    await waitFor(() => {
+      expect(screen.getByText('PostgreSQL Database Unavailable')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Retry Connection/i })).toBeInTheDocument();
     });
   });
 });
