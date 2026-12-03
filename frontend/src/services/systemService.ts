@@ -9,6 +9,7 @@ export function fetchSystemStatus(): Promise<SystemStatusData> {
   return apiGet<SystemStatusData>('/v1/system/status');
 }
 
-export function fetchDashboardSummary(): Promise<DashboardSummaryData> {
-  return apiGet<DashboardSummaryData>('/v1/dashboard/summary');
+export function fetchDashboardSummary(organizationId?: string): Promise<DashboardSummaryData> {
+  const qs = organizationId ? `?organization_id=${encodeURIComponent(organizationId)}` : '';
+  return apiGet<DashboardSummaryData>(`/v1/dashboard/summary${qs}`);
 }

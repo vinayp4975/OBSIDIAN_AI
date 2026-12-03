@@ -13,6 +13,10 @@ import type {
 } from '../types/operations';
 import type { IncidentSummaryItem } from '../types/system';
 
+export function listMyOrganizations() {
+  return apiGet<{ items: OrganizationItem[] }>('/v1/organizations/me');
+}
+
 export function listOrganizations(params?: { q?: string; is_active?: boolean; limit?: number; offset?: number }) {
   const qs = new URLSearchParams();
   if (params?.q) qs.set('q', params.q);

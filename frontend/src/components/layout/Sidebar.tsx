@@ -138,7 +138,9 @@ export function Sidebar({
             />
             <span className="truncate">
               {isOperational
-                ? 'All systems operational'
+                ? user?.role === 'PROJECT_ADMIN'
+                  ? 'All systems operational'
+                  : 'Infrastructure connected'
                 : systemError
                   ? 'Backend disconnected'
                   : 'Dependency degraded'}

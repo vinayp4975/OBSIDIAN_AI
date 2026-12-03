@@ -4,9 +4,14 @@ import type { RecoveryStats } from '../../types/system';
 interface RecoveryMeterProps {
   stats: RecoveryStats;
   successRate: number | null;
+  title?: string;
 }
 
-export function RecoveryMeter({ stats, successRate }: RecoveryMeterProps) {
+export function RecoveryMeter({
+  stats,
+  successRate,
+  title = 'Recovery & Automation',
+}: RecoveryMeterProps) {
   const radius = 50;
   const circumference = 2 * Math.PI * radius;
   const pct = successRate !== null ? Math.min(100, Math.max(0, successRate)) : 0;
@@ -18,7 +23,7 @@ export function RecoveryMeter({ stats, successRate }: RecoveryMeterProps) {
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F0E9FF] text-[#7C3AED]">
           <Zap className="h-4 w-4" aria-hidden="true" />
         </div>
-        <h2 className="text-sm font-semibold text-[#111827]">Recovery &amp; Automation</h2>
+        <h2 className="text-sm font-semibold text-[#111827]">{title}</h2>
       </div>
 
       <div className="my-4 flex flex-col items-center justify-center gap-6 sm:flex-row">

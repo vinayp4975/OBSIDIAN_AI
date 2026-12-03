@@ -8,7 +8,7 @@ OBSIDIAN AI is structured as a **modular monolith** with four clearly separated 
 
 - **Framework:** React 19 + TypeScript + Vite
 - **Styling & Visualization:** Tailwind CSS v4 + Apple-inspired minimalist light-mode design tokens (`src/styles/tokens.css`), Recharts (`IncidentTrendChart`), and `@xyflow/react` (`TopologyGraph`)
-- **Workspaces:** Shared React + FastAPI codebase serving `/login`, `/admin/*` (`PROJECT_ADMIN` — 10 operational sections), and `/client/*` (`CLIENT_ADMIN` — 9 sections, full UI in Stage 2C) with strict server-side organization isolation
+- **Workspaces:** Shared React + FastAPI codebase serving `/login`, `/admin/*` (`PROJECT_ADMIN` — 10 operational sections), and `/client/*` (`CLIENT_ADMIN` — 9 organization-scoped sections) with strict server-side organization isolation
 - **Routing:** React Router v7 with seven operational routes (`/`, `/incidents`, `/investigation`, `/runbooks`, `/failure-simulator`, `/agent-control`, `/audit`)
 - **API Integration:** Centralized `apiGet` client (`src/services/apiClient.ts`) with `AbortController` timeouts, structured error envelopes (`ApiClientError`), and live status polling (`useSystemStatus`)
 

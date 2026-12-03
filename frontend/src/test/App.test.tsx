@@ -248,6 +248,11 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
     await waitFor(() => {
       expect(screen.getByText('Alpha Corp')).toBeInTheDocument();
     });
+    await waitFor(() => {
+      expect(screen.getByText('My Services')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Pending Approval')).toBeInTheDocument();
+    expect(screen.getByText('Recovery Performance')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'My Infrastructure' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Approvals' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Clients' })).not.toBeInTheDocument();

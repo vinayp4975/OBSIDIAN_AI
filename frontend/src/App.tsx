@@ -1,13 +1,3 @@
-import {
-  AlertTriangle,
-  BarChart3,
-  BookOpenCheck,
-  BrainCircuit,
-  CheckSquare,
-  Server,
-  Settings,
-  ShieldCheck,
-} from 'lucide-react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -23,9 +13,19 @@ import {
 import { IncidentsPage } from './pages/Admin/IncidentsPage';
 import { InfrastructurePage } from './pages/Admin/InfrastructurePage';
 import { SettingsPage } from './pages/Admin/SettingsPage';
+import {
+  ClientAgentControlPage,
+  ClientApprovalsPage,
+  ClientInvestigationPage,
+  ClientRecoveryPage,
+} from './pages/Client/ClientFutureModules';
+import { ClientIncidentsPage } from './pages/Client/ClientIncidentsPage';
+import { ClientInfrastructurePage } from './pages/Client/ClientInfrastructurePage';
+import { ClientOverviewPage } from './pages/Client/ClientOverviewPage';
+import { ClientReportsPage } from './pages/Client/ClientReportsPage';
+import { ClientSettingsPage } from './pages/Client/ClientSettingsPage';
 import { LoginPage } from './pages/Login/LoginPage';
 import { OverviewPage } from './pages/Overview/OverviewPage';
-import { WorkspacePlaceholderPage } from './pages/Workspace/WorkspacePlaceholderPage';
 
 function RootRedirect() {
   const { user, initializing } = useAuth();
@@ -80,95 +80,15 @@ export function AppRoutes() {
         }
       >
         <Route index element={<Navigate to="/client/overview" replace />} />
-        <Route path="overview" element={<OverviewPage />} />
-        <Route
-          path="infrastructure"
-          element={
-            <WorkspacePlaceholderPage
-              title="My Infrastructure"
-              description="Organization services, dependencies, and resource health."
-              icon={Server}
-              plannedStage="Stage 2C Client Admin UI"
-            />
-          }
-        />
-        <Route
-          path="incidents"
-          element={
-            <WorkspacePlaceholderPage
-              title="Incidents"
-              description="Report incidents, track active triage, and review resolution outcomes."
-              icon={AlertTriangle}
-              plannedStage="Stage 2C Client Admin UI"
-            />
-          }
-        />
-        <Route
-          path="investigation"
-          element={
-            <WorkspacePlaceholderPage
-              title="AI Investigation"
-              description="Review AI-generated findings, supporting evidence, and root causes."
-              icon={BrainCircuit}
-              plannedStage="Stage 4 AI Investigation"
-            />
-          }
-        />
-        <Route
-          path="recovery"
-          element={
-            <WorkspacePlaceholderPage
-              title="Recovery & Runbooks"
-              description="Compare recommended recovery strategies, risks, and dry-run previews."
-              icon={BookOpenCheck}
-              plannedStage="Stages 5 & 7 Recovery"
-            />
-          }
-        />
-        <Route
-          path="approvals"
-          element={
-            <WorkspacePlaceholderPage
-              title="Approvals"
-              description="Review and decide pending recovery requests bound to exact plan revisions."
-              icon={CheckSquare}
-              plannedStage="Stage 6 Client Approvals"
-            />
-          }
-        />
-        <Route
-          path="agent-control"
-          element={
-            <WorkspacePlaceholderPage
-              title="Agent Control"
-              description="Permitted operating modes, automation pause, and human takeover."
-              icon={ShieldCheck}
-              plannedStage="Stage 6 Safety Gate"
-            />
-          }
-        />
-        <Route
-          path="reports"
-          element={
-            <WorkspacePlaceholderPage
-              title="Reports & Analytics"
-              description="Organization performance metrics, incident trends, and impact reports."
-              icon={BarChart3}
-              plannedStage="Stage 10 Analytics"
-            />
-          }
-        />
-        <Route
-          path="settings"
-          element={
-            <WorkspacePlaceholderPage
-              title="Settings"
-              description="Organization profile, account settings, and operational preferences."
-              icon={Settings}
-              plannedStage="Stage 2C Client Admin UI"
-            />
-          }
-        />
+        <Route path="overview" element={<ClientOverviewPage />} />
+        <Route path="infrastructure" element={<ClientInfrastructurePage />} />
+        <Route path="incidents" element={<ClientIncidentsPage />} />
+        <Route path="investigation" element={<ClientInvestigationPage />} />
+        <Route path="recovery" element={<ClientRecoveryPage />} />
+        <Route path="approvals" element={<ClientApprovalsPage />} />
+        <Route path="agent-control" element={<ClientAgentControlPage />} />
+        <Route path="reports" element={<ClientReportsPage />} />
+        <Route path="settings" element={<ClientSettingsPage />} />
       </Route>
 
       <Route path="*" element={<RootRedirect />} />

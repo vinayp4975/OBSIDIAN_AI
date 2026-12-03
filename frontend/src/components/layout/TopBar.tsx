@@ -11,7 +11,7 @@ interface TopBarProps {
 
 export function TopBar({ onOpenMobileMenu, systemState }: TopBarProps) {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, organizations, activeOrgId, setActiveOrgId, logout } = useAuth();
   const { status, loading, error, refresh } = systemState;
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -45,6 +45,20 @@ export function TopBar({ onOpenMobileMenu, systemState }: TopBarProps) {
         >
           <Menu className="h-4 w-4" />
         </button>
+        {user?.role === 'CLIENT_ADMIN' && organizations.length > 1 ? (
+          <select
+            value={activeOrgId ?? ''}
+            onChange={(e) => setActiveOrgId(e.target.value)}
+            aria-label="Select active organization"
+            className="rounded-full border border-[#E5E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111827] shadow-xs outline-none focus:border-[#7C3AED]"
+          >
+            {organizations.map((org) => (
+              <option key={org.id} value={org.id}>
+                {org.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
       </div>
 
       <div className="flex items-center gap-2.5 sm:gap-3">

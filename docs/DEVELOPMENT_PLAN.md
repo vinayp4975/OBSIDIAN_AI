@@ -9,10 +9,10 @@
 3. **STAGE 2B — PREMIUM PROJECT ADMIN UI** *(Status: COMPLETED)*
    - Implemented the approved Project Admin minimalist light-mode design (`docs/PROJECT_ADMIN_UI.png`), shared design system, role-specific navigation (`/admin/overview`), 5 KPI cards, `@xyflow/react` Infrastructure Overview, Recent Incidents, Recharts Incident Trend chart, Recovery & Automation meter, functional Clients/Infrastructure/Incidents/Analytics/Settings pages, and future module foundations.
 
-4. **STAGE 2C — PREMIUM CLIENT ADMIN UI** *(Priority: P0 — Next)*
-   - Implement the approved Client Admin design (`docs/design/CLIENT_ADMIN_UI.png`), organization-specific dashboard (`/client/overview`), My Infrastructure, Incidents, Pending Approvals, Recovery Performance visualization, permitted agent controls, and organization isolation verification.
+4. **STAGE 2C — PREMIUM CLIENT ADMIN UI** *(Status: COMPLETED)*
+   - Implemented the approved Client Admin design (`docs/CLIENT_ADMIN_UI.png`), organization-specific dashboard (`/client/overview`), My Infrastructure, Incidents, Pending Approvals, Recovery Performance visualization, permitted agent controls, and organization isolation verification.
 
-5. **STAGE 3 — MONITORING, INCIDENT DETECTION & INTELLIGENT PRIORITIZATION** *(Priority: P0)*
+5. **STAGE 3 — MONITORING, INCIDENT DETECTION & INTELLIGENT PRIORITIZATION** *(Priority: P0 — Next)*
    - Health monitoring, log & metric collection, incident detection, severity classification, priority scoring, deduplication, correlation, and basic security anomaly awareness.
 
 6. **STAGE 4 — LLM INTEGRATION, AI INVESTIGATION & BLAST RADIUS** *(Priority: P0)*
