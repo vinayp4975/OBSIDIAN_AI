@@ -20,7 +20,7 @@ Implemented and verified:
 
 ## Technology Stack
 
-- **Frontend:** React 19, Vite, TypeScript, Tailwind CSS v4, React Router, Lucide React
+- **Frontend:** React 19, Vite, TypeScript, Tailwind CSS v4, React Router, Lucide React, Recharts, `@xyflow/react`
 - **Backend:** Python 3.12, FastAPI, Uvicorn, Pydantic, Pydantic Settings
 - **Database & Migrations:** Standalone PostgreSQL 18, SQLAlchemy 2.0, Psycopg 3, Alembic
 - **Testing & Quality:** Pytest, HTTPX, Vitest, Testing Library, ESLint, TypeScript strict mode

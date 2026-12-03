@@ -13,10 +13,12 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@xyflow/react": "^13.0.3",
     "lucide-react": "^0.487.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.5.0"
+    "react-router-dom": "^7.5.0",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@eslint/js": "^9.24.0",

@@ -52,5 +52,5 @@ All operational, client-management, and state-changing endpoints require an auth
 - `POST /api/v1/incidents/{incident_id}/evidence` — Attach evidence (`201`, auto `evidence_collected` event + audit event)
 
 ## Dashboard & Audit
-- `GET /api/v1/dashboard/summary` — Database-backed counts (`include_seed` defaults to `false`; `mttr_seconds`, `automation_success_rate`, `ai_accuracy` return `null` with `metrics_status: "unavailable_in_stage_1b"`)
+- `GET /api/v1/dashboard/summary` — Database-backed counts (`active_clients`, `total_services`, `active_incidents`, `severity_breakdown`, `incident_trend_7d`, `recovery_stats`, `recent_incidents`; unavailable metrics return `null`)
 - `GET /api/v1/audit/events` — Read-only paginated audit trail (filters: `entity_type`, `action`, `incident_id`)

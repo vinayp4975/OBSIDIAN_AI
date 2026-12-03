@@ -3,13 +3,13 @@
 1. **STAGE 1 — FOUNDATION & SYSTEM ARCHITECTURE** *(Status: COMPLETED — Commit `15a12a5`)*
    - React + Vite + TypeScript + Tailwind CSS v4 frontend foundation, Python 3.12 + FastAPI + SQLAlchemy 2.0 + Alembic + Psycopg 3 backend, standalone PostgreSQL 18 (`database/data/`, port `5433`), 18 database tables, core operational APIs, local operator token auth, and automated tests.
 
-2. **STAGE 2A — AUTHENTICATION, ROLE-BASED ACCESS & CLIENT MANAGEMENT** *(Priority: P0 — Next)*
+2. **STAGE 2A — AUTHENTICATION, ROLE-BASED ACCESS & CLIENT MANAGEMENT** *(Status: COMPLETED — Commit `0840a10`)*
    - Secure common login (`/login`), `PROJECT_ADMIN` and `CLIENT_ADMIN` roles, organization registration, organization memberships, HTTP-only session cookies + CSRF protection, organization data isolation, environment ownership, incremental Alembic migrations, and security testing.
 
-3. **STAGE 2B — PREMIUM PROJECT ADMIN UI** *(Priority: P0)*
-   - Implement the approved Project Admin minimalist light-mode design (`docs/design/PROJECT_ADMIN_UI.png`), shared design system, role-specific navigation (`/admin/overview`), 5 KPI cards, Infrastructure Overview, Recent Incidents, Incident Trend chart, Recovery & Automation meter, and Client Management UI.
+3. **STAGE 2B — PREMIUM PROJECT ADMIN UI** *(Status: COMPLETED)*
+   - Implemented the approved Project Admin minimalist light-mode design (`docs/PROJECT_ADMIN_UI.png`), shared design system, role-specific navigation (`/admin/overview`), 5 KPI cards, `@xyflow/react` Infrastructure Overview, Recent Incidents, Recharts Incident Trend chart, Recovery & Automation meter, functional Clients/Infrastructure/Incidents/Analytics/Settings pages, and future module foundations.
 
-4. **STAGE 2C — PREMIUM CLIENT ADMIN UI** *(Priority: P0)*
+4. **STAGE 2C — PREMIUM CLIENT ADMIN UI** *(Priority: P0 — Next)*
    - Implement the approved Client Admin design (`docs/design/CLIENT_ADMIN_UI.png`), organization-specific dashboard (`/client/overview`), My Infrastructure, Incidents, Pending Approvals, Recovery Performance visualization, permitted agent controls, and organization isolation verification.
 
 5. **STAGE 3 — MONITORING, INCIDENT DETECTION & INTELLIGENT PRIORITIZATION** *(Priority: P0)*

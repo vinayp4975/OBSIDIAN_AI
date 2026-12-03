@@ -92,12 +92,23 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
             }),
           };
         }
+        if (url.includes('/v1/topology')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: { services: [], dependencies: [] },
+            }),
+          };
+        }
         return {
           ok: true,
           status: 200,
           json: async () => ({
             success: true,
             data: {
+              active_clients: 2,
               total_services: 0,
               total_incidents: 0,
               active_incidents: 0,
@@ -106,11 +117,14 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
               seed_services_count: 0,
               seed_incidents_count: 0,
               service_health_distribution: { unknown: 0, healthy: 0, degraded: 0, unhealthy: 0, unreachable: 0 },
+              severity_breakdown: { critical: 0, high: 0, medium: 0, low: 0 },
+              incident_trend_7d: [],
+              recovery_stats: { executed: 0, successful: 0, escalated: 0 },
               recent_incidents: [],
               mttr_seconds: null,
               automation_success_rate: null,
               ai_accuracy: null,
-              metrics_status: 'unavailable_in_stage_1b',
+              metrics_status: 'unavailable_in_stage_2b',
             },
           }),
         };
@@ -128,12 +142,14 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Platform Overview')).toBeInTheDocument();
+      expect(screen.getByText('Active Clients')).toBeInTheDocument();
     });
+    expect(screen.getByText('Infrastructure Overview')).toBeInTheDocument();
+    expect(screen.getByText('Recent Incidents')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Clients' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Failure Simulator' })).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText('PostgreSQL: Healthy')).toBeInTheDocument();
+      expect(screen.getByText('Live')).toBeInTheDocument();
     });
   });
 
@@ -188,12 +204,23 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
             }),
           };
         }
+        if (url.includes('/v1/topology')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: { services: [], dependencies: [] },
+            }),
+          };
+        }
         return {
           ok: true,
           status: 200,
           json: async () => ({
             success: true,
             data: {
+              active_clients: 1,
               total_services: 1,
               total_incidents: 0,
               active_incidents: 0,
@@ -202,11 +229,14 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
               seed_services_count: 0,
               seed_incidents_count: 0,
               service_health_distribution: { unknown: 1, healthy: 0, degraded: 0, unhealthy: 0, unreachable: 0 },
+              severity_breakdown: { critical: 0, high: 0, medium: 0, low: 0 },
+              incident_trend_7d: [],
+              recovery_stats: { executed: 0, successful: 0, escalated: 0 },
               recent_incidents: [],
               mttr_seconds: null,
               automation_success_rate: null,
               ai_accuracy: null,
-              metrics_status: 'unavailable_in_stage_1b',
+              metrics_status: 'unavailable_in_stage_2b',
             },
           }),
         };
@@ -222,6 +252,7 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
     expect(screen.getByRole('link', { name: 'Approvals' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Clients' })).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
     fireEvent.click(screen.getByRole('button', { name: /Sign out/i }));
     await waitFor(() => {
       expect(screen.getByText('Sign in to your workspace.')).toBeInTheDocument();

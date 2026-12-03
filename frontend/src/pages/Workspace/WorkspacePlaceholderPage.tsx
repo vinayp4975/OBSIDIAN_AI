@@ -15,12 +15,12 @@ export function WorkspacePlaceholderPage({
   plannedStage,
 }: WorkspacePlaceholderPageProps) {
   return (
-    <PageShell title={title} description={description} stageTag={plannedStage}>
+    <PageShell title={title} description={description}>
       <EmptyModuleState
         icon={icon}
         title={`${title} Workspace Ready`}
-        summary="Role-based access and organization isolation are active. Full interactive controls for this section will be implemented in the upcoming UI stage."
-        plannedStage={plannedStage}
+        summary="Role-based access and organization isolation are active. Full interactive controls for this section will be enabled in the Client Admin UI stage."
+        statusLabel={plannedStage}
       />
     </PageShell>
   );

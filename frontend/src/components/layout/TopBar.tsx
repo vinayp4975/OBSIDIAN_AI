@@ -1,9 +1,8 @@
-import { LogOut, Menu, RefreshCw } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { getNavigationForRole } from '../../config/navigation';
+import { Bell, LogOut, Menu, RefreshCw, Settings, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import type { SystemStatusState } from '../../hooks/useSystemStatus';
-import { StatusBadge } from '../ui/StatusBadge';
 
 interface TopBarProps {
   onOpenMobileMenu: () => void;
@@ -11,87 +10,173 @@ interface TopBarProps {
 }
 
 export function TopBar({ onOpenMobileMenu, systemState }: TopBarProps) {
-  const location = useLocation();
   const navigate = useNavigate();
-  const { user, organizations, logout } = useAuth();
-  const navItems = getNavigationForRole(user?.role);
-  const currentNav = navItems.find((item) => item.path === location.pathname) ?? navItems[0];
-
+  const { user, logout } = useAuth();
   const { status, loading, error, refresh } = systemState;
 
-  const backendBadge = (() => {
-    if (loading && !status && !error) {
-      return <StatusBadge label="Backend: Checking" tone="accent" />;
-    }
-    if (error || !status) {
-      return <StatusBadge label="Backend: Unavailable" tone="critical" />;
-    }
-    return <StatusBadge label="Backend: Connected" tone="healthy" />;
-  })();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
-  const dbBadge = (() => {
-    if (error || !status) {
-      return <StatusBadge label="PostgreSQL: Unknown" tone="neutral" />;
-    }
-    if (status.database.status === 'healthy') {
-      return <StatusBadge label="PostgreSQL: Healthy" tone="healthy" />;
-    }
-    if (status.database.status === 'unconfigured') {
-      return <StatusBadge label="PostgreSQL: Unconfigured" tone="warning" />;
-    }
-    return <StatusBadge label="PostgreSQL: Unavailable" tone="critical" />;
-  })();
+  const isLive = !error && status?.backend.status === 'healthy' && status?.database.status === 'healthy';
+
+  const initials = user?.display_name
+    ? user.display_name
+        .split(' ')
+        .map((p) => p[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : 'PA';
 
   const handleLogout = async () => {
+    setProfileOpen(false);
     await logout();
     navigate('/login', { replace: true });
   };
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#272B35] bg-[#111318] px-4 sm:px-6">
+    <header className="relative z-20 flex h-16 shrink-0 items-center justify-between px-4 sm:px-8">
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="rounded-md border border-[#272B35] bg-[#16191F] p-1.5 text-[#A1A1AA] hover:text-[#F4F4F5] lg:hidden"
+          className="rounded-xl border border-[#E5E7EB] bg-[#FFFFFF] p-2 text-[#64748B] shadow-xs hover:text-[#111827] lg:hidden"
           aria-label="Open navigation menu"
         >
           <Menu className="h-4 w-4" />
         </button>
-        <div className="text-sm font-medium text-[#F4F4F5]">{currentNav.label}</div>
-        {user ? (
-          <span className="hidden rounded-md border border-[#272B35] bg-[#16191F] px-2 py-0.5 text-[11px] font-medium text-[#A1A1AA] md:inline-block">
-            {user.role === 'PROJECT_ADMIN'
-              ? 'Project Admin'
-              : organizations[0]?.name ?? 'Client Admin'}
-          </span>
-        ) : null}
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3">
-        {backendBadge}
-        <div className="hidden sm:block">{dbBadge}</div>
+      <div className="flex items-center gap-2.5 sm:gap-3">
+        {/* Read-only Agent Mode Pill (mode switching enabled in Stage 6) */}
+        <div
+          className="hidden items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111827] shadow-xs sm:inline-flex"
+          title="Agent mode control will be enabled in Stage 6"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-[#7C3AED]" aria-hidden="true" />
+          <span>Observe Mode</span>
+        </div>
+
+        {/* Live Connection Indicator */}
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111827] shadow-xs">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              loading && !status
+                ? 'bg-[#7C3AED]'
+                : isLive
+                  ? 'bg-[#16A34A]'
+                  : error
+                    ? 'bg-[#EF4444]'
+                    : 'bg-[#F59E0B]'
+            }`}
+            aria-hidden="true"
+          />
+          <span>
+            {loading && !status ? 'Checking' : isLive ? 'Live' : error ? 'Offline' : 'Degraded'}
+          </span>
+        </div>
+
+        {/* Refresh Button */}
         <button
           type="button"
           onClick={() => void refresh()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#272B35] bg-[#16191F] px-2.5 py-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#F4F4F5] disabled:opacity-50"
-          title="Refresh backend connectivity status"
+          className="rounded-full border border-[#E5E7EB] bg-[#FFFFFF] p-2 text-[#64748B] shadow-xs transition hover:text-[#111827] disabled:opacity-50"
+          aria-label="Refresh status"
+          title="Refresh platform status"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          <span className="hidden md:inline">Refresh</span>
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>
-        {user ? (
+
+        {/* Notifications Popover */}
+        <div className="relative">
           <button
             type="button"
-            onClick={() => void handleLogout()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#272B35] bg-[#16191F] px-2.5 py-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:border-[#EF4444]/40 hover:text-[#F4F4F5]"
-            title={`Sign out (${user.email})`}
+            onClick={() => {
+              setNotifOpen((prev) => !prev);
+              setProfileOpen(false);
+            }}
+            className="relative rounded-full border border-[#E5E7EB] bg-[#FFFFFF] p-2 text-[#64748B] shadow-xs transition hover:text-[#111827]"
+            aria-label="Operational notifications"
           >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Sign out</span>
+            <Bell className="h-4 w-4" />
+            {!isLive ? (
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#EF4444]" />
+            ) : null}
           </button>
-        ) : null}
+
+          {notifOpen ? (
+            <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-4 shadow-lg">
+              <div className="text-xs font-semibold text-[#111827]">Operational Status</div>
+              <div className="mt-2 space-y-2 text-xs text-[#64748B]">
+                <div className="flex items-center justify-between">
+                  <span>Backend API</span>
+                  <span className="font-medium text-[#111827]">
+                    {error ? 'Unavailable' : status?.backend.status ?? 'Checking'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>PostgreSQL</span>
+                  <span className="font-medium text-[#111827]">
+                    {status?.database.status ?? 'Unknown'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>AI Provider</span>
+                  <span className="font-medium text-[#111827]">
+                    {status?.aiProvider.status ?? 'unconfigured'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Profile Menu */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setProfileOpen((prev) => !prev);
+              setNotifOpen(false);
+            }}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#FFFFFF] text-xs font-semibold text-[#111827] shadow-xs transition hover:border-[#7C3AED]/40"
+            aria-label="Account menu"
+            title={user?.email}
+          >
+            {initials}
+          </button>
+
+          {profileOpen ? (
+            <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-2 shadow-lg">
+              <div className="border-b border-[#E5E7EB] px-3 py-2">
+                <div className="truncate text-xs font-semibold text-[#111827]">
+                  {user?.display_name ?? 'Project Admin'}
+                </div>
+                <div className="truncate text-[11px] text-[#64748B]">{user?.email}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen(false);
+                  navigate(user?.role === 'PROJECT_ADMIN' ? '/admin/settings' : '/client/settings');
+                }}
+                className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[#111827] hover:bg-[#F7F7FB]"
+              >
+                <Settings className="h-3.5 w-3.5 text-[#64748B]" />
+                Settings
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[#DC2626] hover:bg-[#EF4444]/10"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign out
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
     </header>
   );

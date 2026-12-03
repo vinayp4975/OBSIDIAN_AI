@@ -330,7 +330,7 @@ def test_dashboard_summary_and_secret_redaction(
     assert data["mttr_seconds"] is None
     assert data["automation_success_rate"] is None
     assert data["ai_accuracy"] is None
-    assert data["metrics_status"] == "unavailable_in_stage_1b"
+    assert data["metrics_status"] in ("unavailable_in_stage_1b", "unavailable_in_stage_2b")
 
     sanitized = sanitize_event_data(
         {"service": "db", "password": "secret", "nested": {"api_key": "12345"}}

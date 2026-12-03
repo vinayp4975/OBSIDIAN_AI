@@ -1,35 +1,38 @@
 import type { ReactNode } from 'react';
 
-export type BadgeTone = 'healthy' | 'warning' | 'critical' | 'neutral' | 'accent';
+export type BadgeTone = 'healthy' | 'warning' | 'critical' | 'info' | 'accent' | 'neutral';
 
 interface StatusBadgeProps {
   label: string;
   tone: BadgeTone;
+  showDot?: boolean;
   icon?: ReactNode;
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  healthy: 'border-[#22C55E]/30 bg-[#22C55E]/10 text-[#22C55E]',
-  warning: 'border-[#F59E0B]/30 bg-[#F59E0B]/10 text-[#F59E0B]',
-  critical: 'border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]',
-  accent: 'border-[#6366F1]/30 bg-[#6366F1]/10 text-[#A5B4FC]',
-  neutral: 'border-[#272B35] bg-[#111318] text-[#A1A1AA]',
+  healthy: 'bg-[#16A34A]/10 text-[#15803D] border-[#16A34A]/20',
+  warning: 'bg-[#F59E0B]/12 text-[#B45309] border-[#F59E0B]/25',
+  critical: 'bg-[#EF4444]/10 text-[#DC2626] border-[#EF4444]/20',
+  info: 'bg-[#2563EB]/10 text-[#2563EB] border-[#2563EB]/20',
+  accent: 'bg-[#F0E9FF] text-[#7C3AED] border-[#7C3AED]/20',
+  neutral: 'bg-[#F1F5F9] text-[#64748B] border-[#E5E7EB]',
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
-  healthy: 'bg-[#22C55E]',
+  healthy: 'bg-[#16A34A]',
   warning: 'bg-[#F59E0B]',
   critical: 'bg-[#EF4444]',
-  accent: 'bg-[#6366F1]',
-  neutral: 'bg-[#A1A1AA]',
+  info: 'bg-[#2563EB]',
+  accent: 'bg-[#7C3AED]',
+  neutral: 'bg-[#94A3B8]',
 };
 
-export function StatusBadge({ label, tone, icon }: StatusBadgeProps) {
+export function StatusBadge({ label, tone, showDot = true, icon }: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium tracking-wide ${TONE_CLASSES[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${TONE_CLASSES[tone]}`}
     >
-      {icon ?? <span className={`h-1.5 w-1.5 rounded-full ${DOT_CLASSES[tone]}`} aria-hidden="true" />}
+      {icon ?? (showDot ? <span className={`h-1.5 w-1.5 rounded-full ${DOT_CLASSES[tone]}`} aria-hidden="true" /> : null)}
       <span>{label}</span>
     </span>
   );
