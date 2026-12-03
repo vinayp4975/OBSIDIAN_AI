@@ -109,3 +109,57 @@ def get_dev_mock_client_manifest():
             },
         ],
     }
+
+
+_SANDBOX_RECOVER_OPS: dict[str, dict] = {}
+
+
+class SandboxRecoverRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action_key: str
+    service_key: str
+    parameters: dict = {}
+    execution_id: str
+    idempotency_key: str
+
+
+@router.post("/mock-client/recover")
+def post_dev_mock_client_recover(payload: SandboxRecoverRequest):
+    """Controlled Stage 7 sandbox recovery adapter fixture with idempotency and reversible state."""
+    _ensure_dev_target_allowed()
+    if payload.idempotency_key in _SANDBOX_RECOVER_OPS:
+        cached = dict(_SANDBOX_RECOVER_OPS[payload.idempotency_key])
+        cached["replayed"] = True
+        return success_response(cached)
+
+    prev_mode = _TEST_TARGET_STATE["mode"]
+    if payload.action_key in {"restart_application_service", "restart_api_service", "reset_db_connection_pool", "restart_worker_process"}:
+        _TEST_TARGET_STATE["mode"] = "healthy"
+    elif payload.action_key in {"rollback_application_service", "rollback_api_service"}:
+        restore = payload.parameters.get("restore_state") or {}
+        _TEST_TARGET_STATE["mode"] = restore.get("mode", "unavailable")
+    else:
+        raise AppError(f"Unsupported sandbox action '{payload.action_key}'", status_code=422, code="UNSUPPORTED_ACTION")
+
+    op = {
+        "operation_id": f"op-{payload.idempotency_key[:16]}",
+        "status": "succeeded",
+        "action_key": payload.action_key,
+        "service_key": payload.service_key,
+        "pre_action_state": {"mode": prev_mode},
+        "post_action_state": {"mode": _TEST_TARGET_STATE["mode"]},
+        "message": f"Sandbox state transitioned '{prev_mode}' -> '{_TEST_TARGET_STATE['mode']}'",
+        "replayed": False,
+    }
+    _SANDBOX_RECOVER_OPS[payload.idempotency_key] = op
+    return success_response(op)
+
+
+@router.get("/mock-client/recover/status/{idempotency_key}")
+def get_dev_mock_client_recover_status(idempotency_key: str):
+    _ensure_dev_target_allowed()
+    op = _SANDBOX_RECOVER_OPS.get(idempotency_key)
+    if op is None:
+        raise AppError("Operation not found", status_code=404, code="NOT_FOUND")
+    return success_response(op)

@@ -126,9 +126,20 @@ class SafetyDecisionType(str, Enum):
 
 class ExecutionStatus(str, Enum):
     PENDING = "pending"
+    QUEUED = "queued"
+    AUTHORIZATION_PENDING = "authorization_pending"
+    AUTHORIZED = "authorized"
     RUNNING = "running"
+    PAUSED = "paused"
     SUCCEEDED = "succeeded"
+    ACTION_COMPLETED = "action_completed"
+    AWAITING_VERIFICATION = "awaiting_verification"
     FAILED = "failed"
+    OUTCOME_UNCERTAIN = "outcome_uncertain"
+    ROLLBACK_PENDING = "rollback_pending"
+    ROLLBACK_RUNNING = "rollback_running"
+    ROLLED_BACK = "rolled_back"
+    ROLLBACK_FAILED = "rollback_failed"
     CANCELLED = "cancelled"
     BLOCKED = "blocked"
 
@@ -139,6 +150,8 @@ class ExecutionStepStatus(str, Enum):
     SUCCEEDED = "succeeded"
     FAILED = "failed"
     SKIPPED = "skipped"
+    BLOCKED = "blocked"
+    OUTCOME_UNCERTAIN = "outcome_uncertain"
 
 
 class CheckType(str, Enum):

@@ -114,3 +114,10 @@ All operational, client-management, and state-changing endpoints require an auth
 - `POST /api/v1/recovery-plans/{plan_id}/safety-evaluate`, `GET .../safety-decision`, `GET .../execution-authorization` — Safety Gate evaluation & Stage 7 authorization contract
 - `GET /api/v1/approvals`, `GET /api/v1/approvals/{approval_id}`, `POST /api/v1/approvals/{approval_id}/decide` — Approval queue, snapshot review, and transactional approve/reject (`CLIENT_ADMIN` only, `X-CSRF-Token`)
 - `GET /api/v1/safety/activity` — Platform-wide safety evaluation metrics (`PROJECT_ADMIN`)
+
+## Stage 7 Controlled Recovery Execution & Rollback
+- `GET /api/v1/executions` & `GET /api/v1/executions/{execution_id}` — Organization-scoped execution queue, timelines, and step outcomes (`200`)
+- `POST /api/v1/recovery-plans/{plan_id}/execute` — Atomic reservation + controlled sandbox execution (`CLIENT_ADMIN` only, `X-CSRF-Token`, revalidates Stage 6 authorization)
+- `POST /api/v1/executions/{execution_id}/rollback` — Controlled rollback for eligible reversible sandbox executions (`CLIENT_ADMIN` only, `X-CSRF-Token`)
+- `GET /api/v1/executions/budgets/status` — Active execution counts, concurrency limits, and persistent circuit breaker states (`200`)
+- `POST /api/v1/dev/test-target/mock-client/recover` & `GET .../recover/status/{idempotency_key}` — Controlled Stage 7 local sandbox fixture (disabled in production)

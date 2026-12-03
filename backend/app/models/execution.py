@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Optional
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -27,6 +28,21 @@ class Execution(Base):
     __tablename__ = "executions"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    environment_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("target_environments.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    service_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("services.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     incident_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("incidents.id", ondelete="CASCADE"),
@@ -36,6 +52,37 @@ class Execution(Base):
         UUID(as_uuid=True),
         ForeignKey("recovery_plans.id", ondelete="SET NULL"),
         nullable=True,
+    )
+    plan_revision: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    plan_content_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    policy_revision: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    agent_mode: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    trigger_source: Mapped[str] = mapped_column(String(40), nullable=False, default="manual", server_default="manual")
+    parent_execution_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("executions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    is_rollback: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    rollback_eligible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    pre_action_state: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
+    authorization_snapshot: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
+    verification_handoff: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default="{}",
     )
     runbook_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
@@ -71,7 +118,14 @@ class Execution(Base):
 
     __table_args__ = (
         Index("ix_executions_incident_id", "incident_id"),
+        Index("ix_executions_organization_id", "organization_id"),
         Index("ix_executions_status", "status"),
+        Index(
+            "uq_executions_active_incident",
+            "incident_id",
+            unique=True,
+            postgresql_where="is_active = true AND is_rollback = false",
+        ),
     )
 
 
@@ -90,7 +144,13 @@ class ExecutionStep(Base):
         nullable=True,
     )
     step_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
     action_key: Mapped[str] = mapped_column(String(120), nullable=False)
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    external_operation_id: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    duration_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    dispatched: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    uncertain_outcome: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     status: Mapped[str] = mapped_column(
         String(30),
         nullable=False,

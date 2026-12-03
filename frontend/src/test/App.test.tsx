@@ -1244,4 +1244,194 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
       expect(screen.getByText(/No approval requests in "pending"/i)).toBeInTheDocument();
     });
   });
+
+  it('renders Stage 7 Execution Timeline, awaiting verification banner, and rollback control', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'u-s7',
+                  email: 'client@alpha.local',
+                  display_name: 'Alpha Client',
+                  role: 'CLIENT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [{ id: 'org-1', org_key: 'alpha-corp', name: 'Alpha Corp', is_active: true }],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { csrf_token: 'csrf-s7' } }) };
+        }
+        if (url.includes('/v1/recovery-plans') && !url.includes('/history')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                items: [
+                  {
+                    incident_id: 'inc-s7',
+                    incident_number: 'INC-7010',
+                    title: 'Sandbox Web Down',
+                    category: 'availability',
+                    severity: 'medium',
+                    priority_score: 70,
+                    priority_band: 'P2',
+                    service_id: 'svc-s7',
+                    service_name: 'Sandbox Web',
+                    service_type: 'application',
+                    investigation_status: 'completed',
+                    recovery_plan: {
+                      id: 'plan-s7',
+                      organization_id: 'org-1',
+                      environment_id: 'env-1',
+                      service_id: 'svc-s7',
+                      incident_id: 'inc-s7',
+                      investigation_id: null,
+                      investigation_revision: 1,
+                      runbook_id: 'rb-1',
+                      runbook_version: 1,
+                      plan_revision: 1,
+                      status: 'ready_for_safety_evaluation',
+                      strategy_summary: 'Web Application Availability Recovery (v1)',
+                      estimated_duration_seconds: 60,
+                      risk_level: 'medium',
+                      readiness_score: 90,
+                      estimated_impact: 'Brief restart',
+                      rollback_available: true,
+                      rollback_status: 'available',
+                      duration_source: 'configured_estimate',
+                      content_hash: 'hash-s7',
+                      is_active: true,
+                      plan_data: {
+                        selected_candidate: { runbook_name: 'Web Application Availability Recovery' },
+                        candidates: [],
+                        strategy_comparison: [],
+                        duration_estimate: { label: '30–120s' },
+                        historical_recovery: { verified_count: 0, failed_count: 0, message: 'No history' },
+                      },
+                      created_at: new Date().toISOString(),
+                      updated_at: new Date().toISOString(),
+                    },
+                    safety_decision: {
+                      id: 'dec-s7',
+                      agent_mode: 'assisted',
+                      decision: 'authorized_for_future_execution',
+                      readiness_score: 90,
+                      readiness_label: 'High readiness',
+                      risk_level: 'medium',
+                      approval_required: true,
+                      is_active: true,
+                      decision_data: { explanation: 'Authorized by Client Admin.' },
+                      created_at: new Date().toISOString(),
+                      updated_at: new Date().toISOString(),
+                    },
+                  },
+                ],
+                total: 1,
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/executions')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                items: [
+                  {
+                    id: 'exe-s7-1',
+                    organization_id: 'org-1',
+                    environment_id: 'env-1',
+                    service_id: 'svc-s7',
+                    incident_id: 'inc-s7',
+                    recovery_plan_id: 'plan-s7',
+                    plan_revision: 1,
+                    agent_mode: 'assisted',
+                    trigger_source: 'manual',
+                    parent_execution_id: null,
+                    is_rollback: false,
+                    rollback_eligible: true,
+                    is_active: false,
+                    status: 'awaiting_verification',
+                    idempotency_key: 'exec:plan-s7:rev1',
+                    pre_action_state: { mode: 'unavailable' },
+                    verification_handoff: { awaiting_stage8_verification: true },
+                    error_summary: null,
+                    started_at: new Date().toISOString(),
+                    completed_at: new Date().toISOString(),
+                    created_at: new Date().toISOString(),
+                    steps: [
+                      {
+                        id: 'st-1',
+                        execution_id: 'exe-s7-1',
+                        step_order: 1,
+                        title: 'Restart web application service',
+                        action_key: 'restart_application_service',
+                        status: 'succeeded',
+                        attempt_number: 1,
+                        duration_ms: 42,
+                        dispatched: true,
+                        uncertain_outcome: false,
+                        result_data: {},
+                        error_message: null,
+                      },
+                    ],
+                  },
+                ],
+                total: 1,
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ success: true, data: { items: [], total: 0 } }) };
+      }),
+    );
+
+    renderWithAuth(['/client/recovery']);
+    await waitFor(() => {
+      expect(screen.getByText('INC-7010')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Execute Authorized Sandbox Plan/i })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Execution \(1\)/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Action completed — awaiting independent verification/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Execute Rollback/i })).toBeInTheDocument();
+    });
+  });
 });

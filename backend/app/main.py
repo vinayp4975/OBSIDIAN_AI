@@ -5,6 +5,7 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.connections import router as connections_router
 from app.api.routes.dashboard import router as dashboard_router
 from app.api.routes.dev_fixtures import router as dev_fixtures_router
+from app.api.routes.executions import router as executions_router
 from app.api.routes.health import router as health_router
 from app.api.routes.incidents import router as incidents_router
 from app.api.routes.ingest import router as ingest_router
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
     application.include_router(runbooks_router, prefix="/api")
     application.include_router(recovery_plans_router, prefix="/api")
     application.include_router(safety_router, prefix="/api")
+    application.include_router(executions_router, prefix="/api")
     application.include_router(dev_fixtures_router, prefix="/api")
 
     return application

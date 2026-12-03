@@ -74,3 +74,12 @@
   3. **Immutable Approval Binding:** `Approval` rows bind to `(recovery_plan_id, plan_revision, plan_content_hash, policy_revision)` with `SELECT ... FOR UPDATE` concurrency safety and 15-minute UTC expiration. Plan or policy changes supersede prior approvals.
   4. **Stage 7 Authorization Contract:** `check_stage7_execution_authorization(db, recovery_plan_id)` re-evaluates all mandatory checks, plan integrity, pause/takeover state, budgets, and valid approval server-side immediately before Stage 7 execution.
 - **Rationale:** Guarantees deterministic, auditable, non-bypassable operational safety.
+
+## ADR-015: Controlled Sandbox Execution, Circuit Breaker & Stage 8 Handoff Contract (Stage 7)
+- **Context:** Stage 7 activates actual recovery action dispatch while strictly isolating production infrastructure and preserving Stage 8's independent verification boundary.
+- **Decision:**
+  1. **Sandbox-Only & Registry-Only Execution:** `reserve_execution` rejects `production` environments (`PRODUCTION_EXECUTION_FORBIDDEN`), Quick Connect environments, and any action outside `ACTION_REGISTRY`.
+  2. **Atomic Reservation vs. External Dispatch:** Database locks are never held across external HTTP calls; `ExecutionStep.dispatched` is persisted before calling the adapter so restart reconciliation marks in-flight mutating steps `outcome_uncertain` rather than blindly repeating them.
+  3. **Persistent Circuit Breaker:** `InfrastructureConnection` tracks `circuit_state` (`closed`/`open`/`half_open`) and opens after 3 consecutive failures (60s cooldown).
+  4. **Stage 8 Verification Handoff:** Successful execution transitions `Execution.status` to `awaiting_verification` and `Incident.status` to `verifying` (never `resolved`), persisting `verification_handoff` for Stage 8.
+- **Rationale:** Prevents duplicate/unsafe mutations, contains failing integrations, and separates action completion from verified service health.

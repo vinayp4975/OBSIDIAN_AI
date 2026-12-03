@@ -8,13 +8,13 @@ OBSIDIAN AI is a modular monolith platform designed to detect infrastructure inc
 
 ## Current Status
 
-**Stage 6 — Safety-Aware AI Decision Engine, Operational Policies, Agent Control & Human Approvals**
+**Stage 7 — Controlled Autonomous Recovery, Safe Execution Orchestration & Rollback**
 
 Implemented and verified:
-- Centralized deterministic Safety Gate (`app/safety/safety_gate.py`) enforcing fail-closed hard-block checks, 0–100 engineering readiness scoring (`readiness_engine.py`), and `SafetyDecision` persistence (`observe_only`, `approval_required`, `authorized_for_future_execution`, `blocked`, `escalation_required`)
-- Hierarchical Policy Engine (`app/safety/policy_engine.py`) with Project Admin global policies, stricter-only Client Admin organization/environment policies, persisted per-environment operating modes (`observe`, `assisted`, `autonomous`), emergency automation pause/resume, and human takeover/release
-- Immutable Human Approval Engine (`app/safety/approval_engine.py`) binding approvals to exact `(recovery_plan_id, plan_revision, content_hash, policy_revision)`, enforcing 15-minute UTC expiration, and providing the Stage 7 execution authorization contract (`check_stage7_execution_authorization`)
-- Full Project Admin (`/admin/runbooks`) and Client Admin (`/client/agent-control`, `/client/approvals`, `/client/recovery`, `/client/overview` Pending Approval panel, and `TopBar` persisted mode pill) integration without executing recovery actions
+- Centralized Action Registry (`app/execution/action_registry.py`) restricting execution strictly to registered `ALLOWED_ACTION_KEYS` and distinguishing read-only checks from mutating sandbox actions
+- Restricted Client API Recovery Adapter (`app/execution/client_adapter.py`) with SSRF allowlist validation, bounded timeouts, idempotency headers, status reconciliation, and controlled sandbox fixture (`/api/v1/dev/test-target/mock-client/recover`)
+- Transaction-safe execution reservation (`app/execution/engine.py`), step-by-step execution with pre-step pause/takeover/authorization re-checks, bounded transient retries, uncertain outcome handling, persistent circuit breaker (`circuit_breaker.py`), restart reconciliation, controlled rollback, and Stage 8 verification handoff (`awaiting_verification`; never auto-resolves incidents)
+- Client Admin Execution Timeline & Rollback UI (`ExecutionTimelinePanel.tsx`, `/client/recovery`, `/client/agent-control`)
 
 ## Technology Stack
 

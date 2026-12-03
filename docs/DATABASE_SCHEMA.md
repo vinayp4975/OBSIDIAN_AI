@@ -77,3 +77,8 @@ erDiagram
 - **`agent_policies`:** Extended with `scope` (`global`/`organization`/`environment`), `organization_id`, `environment_id`, `policy_revision`, `is_paused`, `pause_reason`, `paused_by`, `paused_at`.
 - **`approvals`:** Extended with `organization_id`, `environment_id`, `service_id`, `plan_content_hash`, `policy_revision`, `requested_action`, `risk_level`, `readiness_score`, `approval_snapshot`, and `uq_approvals_pending_plan_revision`.
 - **`target_environments`:** Extended with `agent_mode`, `human_takeover_active`, `human_takeover_reason`, `human_takeover_by`, `human_takeover_at`.
+
+### Stage 7 Extensions (`0009_controlled_recovery_execution`)
+- **`executions`:** Extended with `organization_id`, `environment_id`, `service_id`, `plan_revision`, `plan_content_hash`, `policy_revision`, `agent_mode`, `trigger_source`, `parent_execution_id`, `is_rollback`, `rollback_eligible`, `is_active`, `pre_action_state`, `authorization_snapshot`, `verification_handoff`, and partial unique index `uq_executions_active_incident`.
+- **`execution_steps`:** Extended with `title`, `idempotency_key`, `external_operation_id`, `duration_ms`, `dispatched`, `uncertain_outcome`.
+- **`infrastructure_connections`:** Extended with `circuit_state`, `consecutive_failures`, `circuit_opened_at`, `circuit_last_error`.

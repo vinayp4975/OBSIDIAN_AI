@@ -191,6 +191,15 @@ class InvestigationScheduler:
                     db.commit()
                     processed += 1
 
+                try:
+                    from app.execution.engine import run_execution_worker_cycle
+
+                    await run_execution_worker_cycle(db)
+                    db.commit()
+                except Exception:
+                    db.rollback()
+                    logger.exception("Error processing controlled execution worker cycle")
+
                 return {"queued": queued_count, "processed": processed}
             except Exception:
                 if owns_session:

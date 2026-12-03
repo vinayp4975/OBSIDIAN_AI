@@ -8,14 +8,22 @@ import {
   FlaskConical,
   GitBranch,
   History,
+  Play,
   RefreshCw,
   Save,
   ShieldAlert,
 } from 'lucide-react';
 import { PageShell } from '../../components/common/PageShell';
+import { ExecutionTimelinePanel } from '../../components/execution/ExecutionTimelinePanel';
 import { WhatIfVisualizer } from '../../components/recovery/WhatIfVisualizer';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
+import {
+  executeRecoveryPlan,
+  ExecutionItem,
+  listExecutions,
+  rollbackExecution,
+} from '../../services/executionService';
 import {
   evaluateRecoveryPlan,
   getRecoveryPlanHistory,
@@ -41,12 +49,13 @@ export function ClientRecoveryPage() {
   const [activePlan, setActivePlan] = useState<RecoveryPlanItem | null>(null);
   const [safetyDecision, setSafetyDecision] = useState<SafetyDecisionItem | null>(null);
   const [history, setHistory] = useState<RecoveryPlanItem[]>([]);
+  const [executions, setExecutions] = useState<ExecutionItem[]>([]);
   const [selectedRunbookId, setSelectedRunbookId] = useState<string | null>(null);
   const [whatIfOverride, setWhatIfOverride] = useState<{
     what_if_simulation: WhatIfSimulationResult;
     dry_run_preview: RecoveryPlanItem['plan_data']['dry_run_preview'];
   } | null>(null);
-  const [activeTab, setActiveTab] = useState<'what_if' | 'comparison' | 'dry_run' | 'history'>('what_if');
+  const [activeTab, setActiveTab] = useState<'what_if' | 'comparison' | 'dry_run' | 'execution' | 'history'>('what_if');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +107,10 @@ export function ClientRecoveryPage() {
     void getRecoveryPlanHistory(selectedRow.incident_id)
       .then((res) => setHistory(res.items))
       .catch(() => setHistory([]));
-  }, [selectedRow]);
+    void listExecutions(activeOrgId, selectedRow.incident_id)
+      .then((res) => setExecutions(res.items))
+      .catch(() => setExecutions([]));
+  }, [selectedRow, activeOrgId]);
 
   async function handleSaveOrReassess(force: boolean) {
     if (!selectedRow) return;
@@ -349,6 +361,30 @@ export function ClientRecoveryPage() {
                         >
                           Re-check Safety
                         </button>
+                        {safetyDecision.decision === 'authorized_for_future_execution' && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={async () => {
+                              if (!activePlan) return;
+                              setBusy(true);
+                              setError(null);
+                              try {
+                                await executeRecoveryPlan(activePlan.id);
+                                const exRes = await listExecutions(activeOrgId, selectedRow.incident_id);
+                                setExecutions(exRes.items);
+                                setActiveTab('execution');
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : 'Execution failed');
+                              } finally {
+                                setBusy(false);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#10B981] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#059669] disabled:opacity-50"
+                          >
+                            <Play className="h-3 w-3" /> Execute Authorized Sandbox Plan
+                          </button>
+                        )}
                       </div>
                     </div>
                     <p className="text-[#475569]">{safetyDecision.decision_data?.explanation}</p>
@@ -362,6 +398,7 @@ export function ClientRecoveryPage() {
                   { key: 'what_if', label: 'What-If Simulator', icon: GitBranch },
                   { key: 'comparison', label: 'Compare Strategies', icon: BookOpenCheck },
                   { key: 'dry_run', label: 'Preview Recovery Plan', icon: Eye },
+                  { key: 'execution', label: `Execution (${executions.length})`, icon: Play },
                   { key: 'history', label: `Revision History (${history.length})`, icon: History },
                 ].map((tab) => {
                   const Icon = tab.icon;
@@ -521,6 +558,34 @@ export function ClientRecoveryPage() {
                       Evaluate a plan or run a What-If simulation to view the dry-run preview.
                     </div>
                   )}
+                </div>
+              )}
+
+              {activeTab === 'execution' && (
+                <div className="rounded-2xl border border-[#E5E7EB]/80 bg-[#FFFFFF] p-5 shadow-xs space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#111827]">Controlled Execution & Rollback Timeline</h3>
+                    <p className="text-xs text-[#64748B]">
+                      Executes only authorized sandbox plans. Completed actions remain awaiting independent Stage 8 verification.
+                    </p>
+                  </div>
+                  <ExecutionTimelinePanel
+                    executions={executions}
+                    busy={busy}
+                    onRollback={async (exeId) => {
+                      setBusy(true);
+                      setError(null);
+                      try {
+                        await rollbackExecution(exeId);
+                        const exRes = await listExecutions(activeOrgId, selectedRow.incident_id);
+                        setExecutions(exRes.items);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Rollback failed');
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  />
                 </div>
               )}
 

@@ -12,6 +12,10 @@ import { PageShell } from '../../components/common/PageShell';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
 import {
+  ExecutionBudgetStatus,
+  getExecutionBudgetStatus,
+} from '../../services/executionService';
+import {
   activateHumanTakeover,
   AgentControlStatusResponse,
   changeAgentMode,
@@ -46,6 +50,7 @@ const MODE_OPTIONS: Array<{
 export function ClientAgentControlPage() {
   const { activeOrgId } = useAuth();
   const [status, setStatus] = useState<AgentControlStatusResponse | null>(null);
+  const [budgetStatus, setBudgetStatus] = useState<ExecutionBudgetStatus | null>(null);
   const [selectedEnvId, setSelectedEnvId] = useState<string | null>(null);
   const [reasonInput, setReasonInput] = useState('');
   const [loading, setLoading] = useState(true);
@@ -56,8 +61,12 @@ export function ClientAgentControlPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await getAgentControlStatus(activeOrgId, envId ?? selectedEnvId);
+      const [res, bud] = await Promise.all([
+        getAgentControlStatus(activeOrgId, envId ?? selectedEnvId),
+        getExecutionBudgetStatus(activeOrgId).catch(() => null),
+      ]);
       setStatus(res);
+      setBudgetStatus(bud);
       if (res.selected_environment_id) {
         setSelectedEnvId(res.selected_environment_id);
       }
@@ -335,6 +344,33 @@ export function ClientAgentControlPage() {
           )}
         </div>
       </div>
+
+      {/* Execution Budgets & Circuit Breakers */}
+      {budgetStatus && (
+        <div className="rounded-2xl border border-[#E5E7EB]/80 bg-[#FFFFFF] p-5 shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[#111827]">Execution Budgets & Circuit Breakers</h3>
+            <span className="text-xs text-[#64748B]">
+              Active: {budgetStatus.active_executions} / {budgetStatus.max_concurrent_recoveries_per_env} env limit
+            </span>
+          </div>
+          {budgetStatus.circuit_breakers.length > 0 ? (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {budgetStatus.circuit_breakers.map((cb) => (
+                <div key={cb.connection_id} className="flex items-center justify-between rounded-xl border border-[#E5E7EB] px-3 py-2 text-xs">
+                  <span className="font-medium text-[#111827]">{cb.name}</span>
+                  <StatusBadge
+                    label={`Circuit ${cb.circuit_state}`}
+                    tone={cb.circuit_state === 'closed' ? 'healthy' : cb.circuit_state === 'half_open' ? 'warning' : 'critical'}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-[#64748B]">No Advanced Connect execution adapters connected.</p>
+          )}
+        </div>
+      )}
 
       {/* Agent Activity */}
       <div className="rounded-2xl border border-[#E5E7EB]/80 bg-[#FFFFFF] p-5 shadow-xs">

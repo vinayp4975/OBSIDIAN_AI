@@ -27,8 +27,8 @@
 8. **STAGE 6 — AI DECISION ENGINE, SAFETY GATE & CLIENT APPROVALS** *(Status: COMPLETED)*
    - Centralized deterministic Safety Gate, 0–100 engineering readiness scoring, hierarchical global/organization/environment policies, persisted Observe/Assisted/Autonomous modes, immutable revision-bound client approvals with 15-minute UTC expiration, emergency automation pause, human takeover, and Stage 7 execution authorization contract.
 
-9. **STAGE 7 — SAFE RECOVERY EXECUTION & RESILIENCE** *(Priority: P0)*
-   - Predefined authorized recovery actions, execution progress, step tracking, bounded retries, timeouts, idempotency, circuit breaker, one supported rollback scenario, and execution audit history.
+9. **STAGE 7 — SAFE RECOVERY EXECUTION & RESILIENCE** *(Status: COMPLETED)*
+   - Centralized `ACTION_REGISTRY`, restricted Client API recovery adapter, atomic execution reservation, step-by-step execution with pre-step pause/takeover/auth checks, idempotency, bounded retries, uncertain-outcome handling, persistent circuit breaker, restart reconciliation, controlled rollback, and Stage 8 verification handoff.
 
 10. **STAGE 8 — RECOVERY VERIFICATION, ESCALATION & RECURRENCE DETECTION** *(Priority: P0)*
     - Post-recovery health checks, dependency verification, before-and-after health comparison, verified incident resolution, failed recovery escalation, and recurring incident detection.

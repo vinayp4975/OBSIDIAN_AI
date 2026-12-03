@@ -1,7 +1,15 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 6 — Safety-Aware AI Decision Engine, Operational Policies, Agent Control & Human Approvals (Completed & Verified)
+**Current Stage:** Stage 7 — Controlled Autonomous Recovery, Safe Execution Orchestration & Rollback (Completed & Verified)
 **Last Updated:** 2026-12-03
+
+## Completed Tasks (Stage 7)
+
+- Applied Alembic migration `0009_controlled_recovery_execution` extending `executions` (`uq_executions_active_incident`, `plan_revision`, `plan_content_hash`, `policy_revision`, `rollback_eligible`, `parent_execution_id`, `pre_action_state`, `verification_handoff`), `execution_steps` (`idempotency_key`, `dispatched`, `uncertain_outcome`, `duration_ms`), and `infrastructure_connections` (`circuit_state`, `consecutive_failures`).
+- Implemented `ACTION_REGISTRY` (`action_registry.py`), `client_adapter.py` (with SSRF allowlist & status reconciliation), persistent `circuit_breaker.py` (threshold 3, cooldown 60s), and `engine.py` (atomic `reserve_execution`, `run_execution`, `execute_rollback`, `reconcile_interrupted_executions`, `run_execution_worker_cycle`).
+- Enforced strict sandbox-only boundary (`PRODUCTION_EXECUTION_FORBIDDEN`), idempotency, bounded retries, uncertain-outcome classification, Stage 8 verification handoff (`awaiting_verification`), and zero auto-resolution of incidents.
+- Extended `dev_fixtures.py` (`/mock-client/recover`), `executions.py` (`/api/v1/executions/*`, `/recovery-plans/{id}/execute`, `/executions/{id}/rollback`), `ClientRecoveryPage.tsx`, `ClientAgentControlPage.tsx`, and `ExecutionTimelinePanel.tsx`.
+- Verified `27/27` Pytest tests and `10/10` Vitest tests passing.
 
 ## Completed Tasks (Stage 6)
 
@@ -63,9 +71,9 @@
 ## Verified Functionality
 
 - `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`: All passing (0 errors, 0 warnings).
-- `npm run test`: **26/26** Pytest backend tests + **9/9** Vitest frontend tests passing.
+- `npm run test`: **27/27** Pytest backend tests + **10/10** Vitest frontend tests passing.
 
 ## Deliberately Deferred Features
 
-- Stage 7 Controlled Recovery Execution & Resilience
-- Stages 8–10 Independent Verification, Demo IT Environment & Full Analytics
+- Stage 8 Independent Recovery Verification, Escalation & Recurrence Detection
+- Stages 9–10 Independent Demo IT Environment & Full Analytics
