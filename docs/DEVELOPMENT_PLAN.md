@@ -15,10 +15,10 @@
 5. **STAGE 3 — MONITORING, INCIDENT DETECTION & INTELLIGENT PRIORITIZATION** *(Status: COMPLETED)*
    - Background monitoring scheduler, HTTP/DB/worker collectors, SSRF allowlist, false-positive prevention, deduplication, dependency-aware correlation, explainable severity & 0–100 priority scoring, telemetry ingestion, and live 5s dashboard sync.
 
-6. **STAGE 4 — LLM INTEGRATION, AI INVESTIGATION & BLAST RADIUS** *(Priority: P0 — Next)*
-   - Single primary LLM provider (Gemini or OpenAI), structured Pydantic investigation outputs, evidence-backed probable root causes, explainable timeline, historical incident memory, blast radius intelligence, missing evidence detection, and uncertainty escalation.
+6. **STAGE 4 — LLM INTEGRATION, AI INVESTIGATION & BLAST RADIUS** *(Status: COMPLETED — Code & Mocked Eval Verified; Live LLM Key Pending)*
+   - Provider-independent Gemini/OpenAI structured JSON layer, persistent investigation scheduler, `E###` evidence citation validation, deterministic evidence-support scoring, historical incident memory, cycle-safe `@xyflow/react` Blast Radius UI, and advisory recovery recommendations.
 
-7. **STAGE 5 — RUNBOOK INTELLIGENCE & WHAT-IF RECOVERY SIMULATOR** *(Priority: P0)*
+7. **STAGE 5 — RUNBOOK INTELLIGENCE & WHAT-IF RECOVERY SIMULATOR** *(Priority: P0 — Next)*
    - Five predefined versioned recovery runbooks, incident-to-runbook mapping, strategy comparison, estimated duration, risk assessment, approval requirements, rollback availability, and non-mutating dry-run preview.
 
 8. **STAGE 6 — AI DECISION ENGINE, SAFETY GATE & CLIENT APPROVALS** *(Priority: P0)*

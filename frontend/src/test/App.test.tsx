@@ -469,4 +469,191 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
       expect(screen.getByText('Monitoring active')).toBeInTheDocument();
     });
   });
+
+  it('renders Stage 4 AI Investigation workspace with root cause, support score, and blast radius tab', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'u-adm-1',
+                  email: 'admin@obsidian.local',
+                  display_name: 'Platform Admin',
+                  role: 'PROJECT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { csrf_token: 'c1' } }) };
+        }
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/monitoring/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: { enabled: true, running: true, interval_seconds: 10, last_cycle_completed_at: null, active_monitored_services: 0, freshness_status: 'fresh' },
+            }),
+          };
+        }
+        if (url.includes('/v1/incidents/') && url.includes('/investigations')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                items: [
+                  {
+                    id: 'inv-1',
+                    incident_id: 'inc-1',
+                    organization_id: null,
+                    revision: 1,
+                    is_latest: true,
+                    investigation_status: 'completed',
+                    context_hash: 'abc',
+                    prompt_version: 'stage4_v1',
+                    summary: 'Database outage impacting API',
+                    probable_root_cause: 'Primary PostgreSQL connection failure',
+                    confidence_indicator: 0.82,
+                    evidence_support_score: 82,
+                    evidence_support_label: 'strong_evidence',
+                    confidence_explanation: {},
+                    primary_hypothesis: {
+                      title: 'Primary PostgreSQL connection failure',
+                      cause_type: 'probable_root_cause',
+                      explanation: 'Repeated SELECT 1 failures.',
+                      supporting_evidence: ['E001'],
+                    },
+                    alternative_hypotheses: [],
+                    observed_symptoms: ['503 responses'],
+                    evidence_references: [
+                      {
+                        evidence_id: 'E001',
+                        source_type: 'health_check',
+                        source: 'database_collector',
+                        timestamp: new Date().toISOString(),
+                        summary: 'SELECT 1 failed',
+                      },
+                    ],
+                    supporting_evidence: ['E001'],
+                    missing_evidence: [],
+                    contradictory_evidence: [],
+                    recommended_diagnostic_checks: [],
+                    recovery_recommendations: [],
+                    uncertainties: [],
+                    similar_incidents: [],
+                    blast_radius_snapshot: {},
+                    timeline_events: [],
+                    usage_metadata: { latency_ms: 450 },
+                    escalation_required: false,
+                    ai_provider: 'gemini',
+                    ai_model: 'gemini-2.5-flash',
+                    error_category: null,
+                    error_message: null,
+                    started_at: new Date().toISOString(),
+                    created_at: new Date().toISOString(),
+                    completed_at: new Date().toISOString(),
+                  },
+                ],
+                total: 1,
+              },
+            }),
+          };
+        }
+        if (url.includes('/blast-radius')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                origin_service_id: 's1',
+                nodes: [],
+                edges: [],
+                paths: [],
+                summary: { direct_dependents: 1, indirect_dependents: 0, observed_affected: 1, potentially_affected: 0, unknown_impact: 0 },
+              },
+            }),
+          };
+        }
+        if (url.includes('/similar-incidents') || url.includes('/evidence')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { items: [], total: 0 } }) };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            success: true,
+            data: {
+              items: [
+                {
+                  id: 'inc-1',
+                  organization_id: null,
+                  environment_id: null,
+                  incident_number: 'INC-0101',
+                  title: 'DB Unavailable',
+                  description: null,
+                  source: 'monitoring',
+                  category: 'database_connectivity',
+                  severity: 'critical',
+                  priority_score: 85,
+                  status: 'diagnosed',
+                  primary_service_id: 's1',
+                  is_seed: false,
+                  detected_at: new Date().toISOString(),
+                  resolved_at: null,
+                  escalated_at: null,
+                  created_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString(),
+                },
+              ],
+              total: 1,
+              limit: 25,
+              offset: 0,
+            },
+          }),
+        };
+      }),
+    );
+
+    renderWithAuth(['/admin/investigation']);
+    await waitFor(() => {
+      expect(screen.getByText('Primary PostgreSQL connection failure')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/strong evidence \(82\/100\)/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'E001' })).toBeInTheDocument();
+  });
 });

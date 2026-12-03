@@ -1,7 +1,15 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 3 — Monitoring, Incident Detection & Intelligent Prioritization (Complete)
+**Current Stage:** Stage 4 — Explainable AI Investigation, Incident Memory & Blast Radius Intelligence (Implemented; Live External LLM Key & Post-Restart Browser Re-Check Pending)
 **Last Updated:** 2026-12-03
+
+## Completed Tasks (Stage 4)
+
+- Applied Alembic migration `0005_ai_investigation_and_blast_radius` extending `investigations` with revisioning, `context_hash`, structured hypotheses, `E###` evidence references, evidence-support score/label, blast radius snapshot, similar incidents, timeline, usage metadata, and partial unique index `uq_investigations_active_incident`.
+- Implemented `GeminiLlmProvider`, `OpenAILlmProvider`, and `LlmClient` with bounded retries, timeouts, concurrency semaphore, and `stage4_v1` untrusted-data prompt isolation.
+- Implemented deterministic `calculate_blast_radius`, `retrieve_similar_incidents`, `build_investigation_context` (with secret redaction), `validate_evidence_citations`, `assess_evidence_support`, `InvestigationScheduler`, and `/api/v1/investigations/*` + `/blast-radius` + `/similar-incidents` APIs.
+- Built shared `InvestigationWorkspaceShared` & `@xyflow/react` `BlastRadiusGraph` for `/admin/investigation` and `/client/investigation`, plus AI Investigation summaries in Incident drawers.
+- Verified `22/22` Pytest tests (including 10-scenario mocked AI evaluation) and `6/6` Vitest tests.
 
 ## Completed Tasks (Stage 3)
 
@@ -30,9 +38,9 @@
 ## Verified Functionality
 
 - `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`: All passing.
-- `npm run test`: **19/19** Pytest backend tests + **5/5** Vitest frontend tests passing.
+- `npm run test`: **22/22** Pytest backend tests + **6/6** Vitest frontend tests passing.
 
 ## Deliberately Deferred Features
 
-- Stage 4 LLM Integration, AI Investigation & Blast Radius
-- Separate Demo IT Environment, runbook execution, safety policy enforcement, and full analytics (Stages 4–10)
+- Stage 5 Runbook Intelligence & What-If Recovery Simulator
+- Separate Demo IT Environment, runbook execution, safety policy enforcement, and full analytics (Stages 5–10)

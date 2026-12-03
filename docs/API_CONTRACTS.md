@@ -50,6 +50,13 @@ All operational, client-management, and state-changing endpoints require an auth
 - `POST /api/v1/telemetry/metrics` & `POST /api/v1/telemetry/logs` — Authenticated CSRF-protected ingestion with secret redaction & control-char sanitization
 - `GET /api/v1/incidents/{incident_id}/correlations` & `GET /api/v1/incidents/{incident_id}/priority-breakdown` — Related incidents & transparent 0–100 priority breakdown
 
+## AI Investigation & Blast Radius (Stage 4)
+- `GET /api/v1/investigations/status` — Investigation counts (`PROJECT_ADMIN` also sees `ai_provider` status; `CLIENT_ADMIN` sees org-scoped counts only)
+- `POST /api/v1/incidents/{incident_id}/investigations` — Queue/re-run investigation (`202` if queued, `200` if deduplicated/cached; CSRF required)
+- `GET /api/v1/incidents/{incident_id}/investigations` — List investigation revisions for incident
+- `GET /api/v1/investigations/{investigation_id}` & `GET /api/v1/investigations/{investigation_id}/evidence` — Investigation details & `E###` evidence catalog
+- `GET /api/v1/incidents/{incident_id}/blast-radius` & `GET /api/v1/incidents/{incident_id}/similar-incidents` — Deterministic blast radius graph & historical matches
+
 ## Incidents, Events & Evidence
 - `GET /api/v1/incidents` — Filters: `severity`, `status`, `category`, `service_id`, `source`, `include_seed`; Pagination & sorting
 - `POST /api/v1/incidents` — Manual incident creation (`201`, concurrency-safe `INC-XXXX`, auto `incident_created` event + audit event)

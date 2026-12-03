@@ -1,5 +1,8 @@
-import { GitMerge, Gauge, ShieldAlert } from 'lucide-react';
+import { BrainCircuit, GitMerge, Gauge, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { listIncidentInvestigations, type InvestigationItem } from '../../services/investigationService';
 import {
   fetchIncidentCorrelations,
   fetchIncidentPriorityBreakdown,
@@ -23,8 +26,10 @@ export function priorityBadgeLabel(score: number | null | undefined): string {
 }
 
 export function IncidentDetectionPanel({ incident }: IncidentDetectionPanelProps) {
+  const { user } = useAuth();
   const [breakdown, setBreakdown] = useState<PriorityBreakdownData | null>(null);
   const [correlations, setCorrelations] = useState<IncidentCorrelationItem[]>([]);
+  const [latestInvestigation, setLatestInvestigation] = useState<InvestigationItem | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -33,16 +38,20 @@ export function IncidentDetectionPanel({ incident }: IncidentDetectionPanelProps
     void Promise.all([
       fetchIncidentPriorityBreakdown(incident.id).catch(() => null),
       fetchIncidentCorrelations(incident.id).catch(() => ({ items: [], total: 0 })),
-    ]).then(([prioData, corrData]) => {
+      listIncidentInvestigations(incident.id).catch(() => ({ items: [], total: 0 })),
+    ]).then(([prioData, corrData, invData]) => {
       if (!active) return;
       setBreakdown(prioData);
       setCorrelations(corrData.items);
+      setLatestInvestigation(invData.items[0] ?? null);
       setLoading(false);
     });
     return () => {
       active = false;
     };
   }, [incident.id]);
+
+  const investigationPath = user?.role === 'PROJECT_ADMIN' ? '/admin/investigation' : '/client/investigation';
 
   const factors = breakdown?.breakdown?.factors ?? {};
 
@@ -73,6 +82,39 @@ export function IncidentDetectionPanel({ incident }: IncidentDetectionPanelProps
         {incident.severity_explanation ? (
           <p className="pt-1 text-[11px] text-[#475569]">{incident.severity_explanation}</p>
         ) : null}
+      </div>
+
+      {/* AI Investigation Summary */}
+      <div className="rounded-xl border border-[#E5E7EB] p-3 text-xs">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 font-semibold text-[#111827]">
+            <BrainCircuit className="h-3.5 w-3.5 text-[#7C3AED]" />
+            AI Investigation
+          </span>
+          <Link to={investigationPath} className="text-[11px] font-medium text-[#7C3AED] hover:underline">
+            View Investigation →
+          </Link>
+        </div>
+        {latestInvestigation ? (
+          <div className="mt-1.5 space-y-1 text-[11px]">
+            <div className="flex items-center gap-2">
+              <StatusBadge
+                tone={latestInvestigation.investigation_status === 'completed' ? 'healthy' : 'info'}
+                label={latestInvestigation.investigation_status.replace(/_/g, ' ')}
+              />
+              {latestInvestigation.evidence_support_label ? (
+                <span className="text-[#64748B]">
+                  {latestInvestigation.evidence_support_label.replace(/_/g, ' ')}
+                </span>
+              ) : null}
+            </div>
+            {latestInvestigation.probable_root_cause ? (
+              <div className="text-[#111827]">{latestInvestigation.probable_root_cause}</div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="mt-1 text-[11px] text-[#64748B]">Not yet investigated.</div>
+        )}
       </div>
 
       {/* Priority Breakdown */}

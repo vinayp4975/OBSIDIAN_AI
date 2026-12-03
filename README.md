@@ -8,14 +8,12 @@ OBSIDIAN AI is a modular monolith platform designed to detect infrastructure inc
 
 ## Current Status
 
-**Stage 3 — Monitoring, Incident Detection & Intelligent Prioritization**
+**Stage 4 — Explainable AI Investigation, Incident Memory & Blast Radius Intelligence**
 
 Implemented and verified:
-- Background Python monitoring scheduler (`app/monitoring/scheduler.py`) with PostgreSQL advisory leader lock, bounded concurrency (`5`), `10s` default interval, and clean FastAPI lifespan startup/shutdown
-- Authorized HTTP/API, PostgreSQL (`SELECT 1`), and Worker Heartbeat collectors with `MONITORING_ALLOWED_HOSTS` SSRF allowlist validation
-- False-positive prevention (grace period, consecutive failure threshold `3`, recovery hysteresis `2`, maintenance suppression) and transaction-safe incident deduplication (`uq_incidents_active_dedup_key`)
-- Cycle-safe dependency-aware incident correlation, explainable severity classification, deterministic `0–100` priority scoring (`P0`–`P3`), and 7-day raw monitoring retention (preserving incident evidence & audit events)
-- Live `5s` authenticated dashboard polling, service telemetry/config/logs drawer, incident priority breakdown & correlation drawer, and Project Admin monitoring diagnostics
+- Provider-independent LLM integration layer (`app/integrations/llm/`) supporting Gemini and OpenAI structured JSON outputs, bounded retries, timeouts, and concurrency limits (external live calls require `LLM_ENABLED=true` and an API key in `backend/.env`)
+- Persistent PostgreSQL-backed investigation engine & background scheduler (`app/investigation/`) with context hashing, interrupted-job recovery, and `1` active investigation per incident (`uq_investigations_active_incident`)
+- Bounded, redacted evidence context builder (`E001...` citations), strict Pydantic schema & citation validation, deterministic `0–100` evidence-support scoring, org-isolated historical incident retrieval, and cycle-safe `@xyflow/react` Blast Radius visualization across `/admin/investigation` and `/client/investigation`
 
 ## Technology Stack
 

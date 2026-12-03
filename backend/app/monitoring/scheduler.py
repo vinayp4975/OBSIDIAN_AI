@@ -31,6 +31,7 @@ class MonitoringScheduler:
         self._stop_event: Optional[asyncio.Event] = None
         self._cycle_lock: Optional[asyncio.Lock] = None
         self._owner_loop: Optional[asyncio.AbstractEventLoop] = None
+        self._owner_loop: Optional[asyncio.AbstractEventLoop] = None
         self._leader_conn: Any = None
         self._has_leader_lock: bool = False
         self._running: bool = False

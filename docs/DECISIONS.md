@@ -43,3 +43,7 @@
 ## ADR-010: Single-Leader Background Monitoring & Deterministic Heuristic Scoring
 - **Decision:** Run a lightweight in-process `MonitoringScheduler` guarded by a PostgreSQL advisory lock (`84729103`) and `asyncio.Lock` rather than Celery/Redis/Prometheus, enforce `MONITORING_ALLOWED_HOSTS` SSRF allowlisting on all collectors, and keep severity/priority scoring (`0–100`) deterministic and explainable without LLM calls.
 - **Rationale:** Preserves modular monolith simplicity, prevents duplicate schedulers under Uvicorn reload, protects internal networks, and ensures Stage 4 AI investigation builds on auditable, evidence-backed incident records.
+
+## ADR-011: Hybrid Deterministic + Structured LLM Investigation Architecture
+- **Decision:** Keep evidence collection, redaction, `E###` citation validation, evidence-support scoring (`0–100`), historical similarity retrieval, and blast radius graph traversal in deterministic Python modules, while using Gemini/OpenAI solely for structured JSON root-cause reasoning and advisory recommendations.
+- **Rationale:** Prevents prompt-injection execution, eliminates fabricated evidence citations, preserves deterministic behavior when external LLM providers are unavailable or unconfigured, and keeps safety/approval gates strictly outside LLM control.

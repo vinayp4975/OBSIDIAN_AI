@@ -10,7 +10,8 @@
   1. `0001_initial_foundation` — `system_metadata`
   2. `0002_core_operational_schema` — 15 operational tables + `incident_number_seq` sequence
   3. `0003_authentication_and_organizations` — `users`, `organizations`, `organization_memberships`, `target_environments`, `auth_sessions`, plus `organization_id` / `environment_id` ownership columns on `services`, `incidents`, and `audit_events`.
-  4. `0004_monitoring_and_detection` (head) — `monitoring_configurations`, `metric_samples`, `service_logs`, `incident_correlations`, plus monitoring/detection columns on `services` and `incidents` and partial unique index `uq_incidents_active_dedup_key`.
+  4. `0004_monitoring_and_detection` — `monitoring_configurations`, `metric_samples`, `service_logs`, `incident_correlations`, plus monitoring/detection columns on `services` and `incidents` and partial unique index `uq_incidents_active_dedup_key`.
+  5. `0005_ai_investigation_and_blast_radius` (head) — Extended `investigations` with `organization_id`, `revision`, `is_latest`, `context_hash`, `prompt_version`, `primary_hypothesis`, `alternative_hypotheses`, `evidence_references`, `evidence_support_score`, `evidence_support_label`, `confidence_explanation`, `recovery_recommendations`, `blast_radius_snapshot`, `similar_incidents`, `timeline_events`, `usage_metadata`, and partial unique index `uq_investigations_active_incident`.
 
 ## Entity-Relationship Overview
 

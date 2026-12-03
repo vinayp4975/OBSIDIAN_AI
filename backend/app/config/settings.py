@@ -34,6 +34,18 @@ class Settings(BaseSettings):
     gemini_api_key: Optional[str] = Field(default=None, validation_alias="GEMINI_API_KEY")
     openai_api_key: Optional[str] = Field(default=None, validation_alias="OPENAI_API_KEY")
 
+    llm_enabled: bool = Field(default=False, validation_alias="LLM_ENABLED")
+    llm_provider: Optional[str] = Field(default=None, validation_alias="LLM_PROVIDER")
+    llm_model: Optional[str] = Field(default=None, validation_alias="LLM_MODEL")
+    llm_api_key: Optional[str] = Field(default=None, validation_alias="LLM_API_KEY")
+    llm_timeout_seconds: int = Field(default=30, ge=5, le=120, validation_alias="LLM_TIMEOUT_SECONDS")
+    llm_max_retries: int = Field(default=2, ge=0, le=5, validation_alias="LLM_MAX_RETRIES")
+    llm_max_concurrent_requests: int = Field(default=2, ge=1, le=10, validation_alias="LLM_MAX_CONCURRENT_REQUESTS")
+    investigation_enabled: bool = Field(default=True, validation_alias="INVESTIGATION_ENABLED")
+    investigation_cooldown_seconds: int = Field(
+        default=120, ge=10, le=3600, validation_alias="INVESTIGATION_COOLDOWN_SECONDS"
+    )
+
     target_system_url: Optional[str] = Field(default=None, validation_alias="TARGET_SYSTEM_URL")
     target_system_api_token: Optional[str] = Field(
         default=None,
@@ -81,6 +93,9 @@ class Settings(BaseSettings):
         "ai_model",
         "gemini_api_key",
         "openai_api_key",
+        "llm_provider",
+        "llm_model",
+        "llm_api_key",
         "target_system_url",
         "target_system_api_token",
         "telemetry_ingest_secret",
@@ -117,20 +132,41 @@ class Settings(BaseSettings):
             return self.database_url.replace("postgres://", "postgresql+psycopg://", 1)
         return self.database_url
 
-    def get_ai_configuration_status(self) -> dict[str, Optional[str]]:
-        provider = self.ai_provider.lower() if self.ai_provider else None
-        has_gemini = bool(self.gemini_api_key)
-        has_openai = bool(self.openai_api_key)
+    def resolve_llm_config(self) -> tuple[bool, Optional[str], Optional[str], Optional[str]]:
+        provider = (self.llm_provider or self.ai_provider or "").strip().lower() or None
+        model = self.llm_model or self.ai_model
+        api_key = self.llm_api_key
+        if not api_key:
+            if provider == "gemini":
+                api_key = self.gemini_api_key
+            elif provider == "openai":
+                api_key = self.openai_api_key
+            else:
+                if self.gemini_api_key:
+                    provider = provider or "gemini"
+                    api_key = self.gemini_api_key
+                elif self.openai_api_key:
+                    provider = provider or "openai"
+                    api_key = self.openai_api_key
+        if not model and provider == "gemini":
+            model = "gemini-2.5-flash"
+        elif not model and provider == "openai":
+            model = "gpt-4o-mini"
+        enabled = bool(self.llm_enabled and provider and api_key)
+        return enabled, provider, model, api_key
 
-        is_configured = (
-            (provider == "gemini" and has_gemini)
-            or (provider == "openai" and has_openai)
-            or (provider is None and (has_gemini or has_openai))
-        )
+    def get_ai_configuration_status(self) -> dict[str, Optional[str]]:
+        enabled, provider, model, api_key = self.resolve_llm_config()
+        if enabled:
+            status = "configured"
+        elif provider and api_key and not self.llm_enabled:
+            status = "disabled"
+        else:
+            status = "unconfigured"
         return {
-            "status": "configured" if is_configured else "unconfigured",
+            "status": status,
             "provider": provider,
-            "model": self.ai_model,
+            "model": model,
         }
 
     def get_allowed_monitoring_hosts(self) -> set[str]:

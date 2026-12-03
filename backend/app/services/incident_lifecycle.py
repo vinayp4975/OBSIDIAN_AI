@@ -19,10 +19,11 @@ ALLOWED_INCIDENT_TRANSITIONS: dict[IncidentStatus, set[IncidentStatus]] = {
     IncidentStatus.REOPENED: {IncidentStatus.INVESTIGATING, IncidentStatus.ESCALATED},
 }
 
-# Transitions permitted in Stage 1B (investigation/execution/verification engines are deferred)
+# Transitions permitted in Stages 1B-4 (recovery planning/execution/verification are deferred)
 STAGE_1B_SUPPORTED_TRANSITIONS: dict[IncidentStatus, set[IncidentStatus]] = {
     IncidentStatus.DETECTED: {IncidentStatus.INVESTIGATING, IncidentStatus.ESCALATED},
-    IncidentStatus.INVESTIGATING: {IncidentStatus.ESCALATED},
+    IncidentStatus.INVESTIGATING: {IncidentStatus.DIAGNOSED, IncidentStatus.ESCALATED},
+    IncidentStatus.DIAGNOSED: {IncidentStatus.INVESTIGATING, IncidentStatus.ESCALATED},
     IncidentStatus.ESCALATED: {IncidentStatus.INVESTIGATING, IncidentStatus.REOPENED},
     IncidentStatus.REOPENED: {IncidentStatus.INVESTIGATING, IncidentStatus.ESCALATED},
 }

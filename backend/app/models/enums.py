@@ -71,8 +71,12 @@ class EvidenceType(str, Enum):
 
 class InvestigationStatus(str, Enum):
     PENDING = "pending"
+    COLLECTING_EVIDENCE = "collecting_evidence"
+    ANALYZING = "analyzing"
+    VALIDATING = "validating"
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
     FAILED = "failed"
 
 

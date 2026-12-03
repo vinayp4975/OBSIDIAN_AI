@@ -25,6 +25,10 @@ OBSIDIAN AI is structured as a **modular monolith** with four clearly separated 
   - `app/monitoring/collectors/` — `HttpServiceCollector`, `DatabaseServiceCollector`, `WorkerHeartbeatCollector` with `MONITORING_ALLOWED_HOSTS` allowlist SSRF validation
   - `app/monitoring/health_evaluator.py` & `metrics_processor.py` — Failure/recovery hysteresis (`3`/`2`), availability stats (only when `>= 3` samples), and 7-day retention cleanup (preserving `evidence` and `audit_events`)
   - `app/detection/` — `detection_engine.py`, `severity_engine.py`, `priority_engine.py` (0–100 `P0–P3`), `deduplication.py`, and cycle-safe `correlation.py`
+- **AI Investigation & Blast Radius (Stage 4):**
+  - `app/integrations/llm/` — Provider-independent `GeminiLlmProvider` & `OpenAILlmProvider` structured JSON clients with `stage4_v1` untrusted-data prompt isolation
+  - `app/investigation/` — Persistent `InvestigationScheduler` (advisory lock `84729104`), `engine.py`, `context_builder.py` (`E001...` redaction & context hashing), `evidence_validator.py`, `confidence_engine.py` (0–100 evidence-support score), and `incident_memory.py`
+  - `app/services/blast_radius.py` — Cycle-safe downstream dependency traversal distinguishing origin, observed affected, potentially affected, and unknown services
 - **Future Module Boundaries:**
   - `app/integrations/ai/contracts.py` — Provider-independent `AiProviderAdapter` protocol
   - `app/integrations/target_system/contracts.py` — `TargetSystemAdapter` protocol for the future independent Demo IT Environment

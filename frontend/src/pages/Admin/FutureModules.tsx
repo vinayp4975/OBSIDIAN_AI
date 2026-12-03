@@ -1,87 +1,10 @@
-import { BookOpenCheck, BrainCircuit, Flame, ShieldCheck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { BookOpenCheck, Flame, ShieldCheck } from 'lucide-react';
 import { EmptyModuleState, PageShell } from '../../components/common/PageShell';
+import { InvestigationWorkspaceShared } from '../../components/investigation/InvestigationWorkspaceShared';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { listIncidentEvidence, listIncidents } from '../../services/operationsService';
-import type { EvidenceItem } from '../../types/operations';
-import type { IncidentSummaryItem } from '../../types/system';
 
 export function InvestigationWorkspacePage() {
-  const [incidents, setIncidents] = useState<IncidentSummaryItem[]>([]);
-  const [selectedId, setSelectedId] = useState('');
-  const [evidence, setEvidence] = useState<EvidenceItem[]>([]);
-
-  useEffect(() => {
-    void listIncidents({ limit: 20 })
-      .then((res) => {
-        setIncidents(res.items);
-        if (res.items[0]) setSelectedId(res.items[0].id);
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (!selectedId) {
-      setEvidence([]);
-      return;
-    }
-    void listIncidentEvidence(selectedId)
-      .then((res) => setEvidence(res.items))
-      .catch(() => {});
-  }, [selectedId]);
-
-  return (
-    <PageShell
-      eyebrow="AI INVESTIGATION"
-      title="AI Investigation"
-      description="Evidence explorer, probable root cause analysis, and blast radius intelligence."
-    >
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className="rounded-2xl border border-[#E5E7EB]/80 bg-[#FFFFFF] p-5 shadow-xs lg:col-span-5">
-          <h2 className="text-sm font-semibold text-[#111827]">Technical Evidence Explorer</h2>
-          <select
-            value={selectedId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            aria-label="Select incident for evidence"
-            className="mt-3 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-xs"
-          >
-            {incidents.length === 0 ? <option value="">No incidents available</option> : null}
-            {incidents.map((inc) => (
-              <option key={inc.id} value={inc.id}>
-                {inc.incident_number} — {inc.title}
-              </option>
-            ))}
-          </select>
-          <div className="mt-4 space-y-2 text-xs">
-            {evidence.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#E5E7EB] p-4 text-center text-[#64748B]">
-                No evidence attached to this incident yet.
-              </p>
-            ) : (
-              evidence.map((ev) => (
-                <div key={ev.id} className="rounded-xl border border-[#E5E7EB] p-3">
-                  <div className="flex justify-between text-[11px] text-[#64748B]">
-                    <span>{ev.source}</span>
-                    <span>{ev.evidence_type}</span>
-                  </div>
-                  <p className="mt-1 font-mono text-[11px] text-[#111827]">{ev.content}</p>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
-
-        <section className="lg:col-span-7">
-          <EmptyModuleState
-            icon={BrainCircuit}
-            title="AI Investigation Engine Not Yet Connected"
-            summary="Structured LLM probable root cause analysis, confidence indicators, missing evidence detection, and blast radius intelligence will activate in Stage 4."
-            statusLabel="LLM integration pending"
-          />
-        </section>
-      </div>
-    </PageShell>
-  );
+  return <InvestigationWorkspaceShared isAdmin={true} />;
 }
 
 export function RunbooksWorkspacePage() {
