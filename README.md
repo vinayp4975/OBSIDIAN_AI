@@ -117,3 +117,31 @@ If moving the `OBSIDIAN AI` project directory or its hard disk to another Window
 | `npm run db:status` | Check dedicated PostgreSQL 18 status |
 | `npm run db:migrate` | Run `alembic -c database/alembic.ini upgrade head` |
 | `npm run db:seed` | Run optional idempotent development seed script (`database/seeds/dev_seed.py`) |
+
+## Development Access Mode & Direct Workspace Routing
+
+For local development convenience (Stages 2C–11), OBSIDIAN AI supports direct workspace routing without repeatedly entering credentials:
+
+- **Enable locally (`backend/.env`):**
+  ```env
+  APP_ENV=development
+  DEV_ACCESS_ENABLED=true
+  ```
+  Then seed the dedicated development accounts (`dev-admin@obsidian.local`, `dev-client@obsidian.local`) and `[DEV] Sandbox Corp` organization:
+  ```bash
+  npm run db:seed
+  ```
+- **Direct URLs:**
+  - `http://localhost:5173/` — Development workspace selection page (`Project Admin`, `Client Admin`, `Sign In`)
+  - `http://localhost:5173/admin` — Automatically establishes a `PROJECT_ADMIN` session and redirects to `/admin/overview`
+  - `http://localhost:5173/client` — Automatically establishes a `CLIENT_ADMIN` session and redirects to `/client/overview`
+  - `http://localhost:5173/login` — Standard email/password login page
+- **Security & Limitations:**
+  - Disabled by default when `DEV_ACCESS_ENABLED` is omitted or `false`, rejected at startup if `APP_ENV=production`, and restricted to local loopback interfaces.
+  - Uses standard HTTP-only `obsidian_session` cookies, CSRF tokens, RBAC, organization isolation, and audit logging.
+  - Because `obsidian_session` is a browser-wide cookie, simultaneous Project Admin and Client Admin sessions in the same browser require independent browser profiles (or use the profile menu's **Development Mode** switcher).
+- **Production Configuration (Mandatory for Stage 12):**
+  ```env
+  APP_ENV=production
+  DEV_ACCESS_ENABLED=false
+  ```

@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,7 +17,14 @@ from app.core.security import (
 from app.database.session import get_db
 from app.models.auth import AuthSession, Organization, OrganizationMembership, User
 from app.models.enums import AuditOutcome, UserRole
-from app.schemas.auth import AuthMeResponse, ChangePasswordRequest, LoginRequest, OrganizationBrief, UserResponse
+from app.schemas.auth import (
+    AuthMeResponse,
+    ChangePasswordRequest,
+    DevSessionRequest,
+    LoginRequest,
+    OrganizationBrief,
+    UserResponse,
+)
 from app.services.audit_service import record_audit_event
 from app.utils.responses import success_response
 
@@ -39,6 +47,97 @@ def _load_user_organizations(db: Session, user: User) -> list[OrganizationBrief]
         .order_by(Organization.name.asc())
     ).all()
     return [OrganizationBrief.model_validate(org) for org in orgs]
+
+
+def _is_loopback_request(request: Request) -> bool:
+    client_host = (request.client.host if request.client else "").lower()
+    allowed_clients = {"127.0.0.1", "::1", "localhost"}
+    if client_host == "testclient" and (request.url.hostname or "").lower() == "testserver":
+        client_ok = True
+    else:
+        client_ok = client_host in allowed_clients
+
+    if not client_ok:
+        return False
+
+    host_header = (request.headers.get("host") or "").split(":")[0].strip("[]").lower()
+    if host_header and host_header not in {"localhost", "127.0.0.1", "::1", "testserver"}:
+        return False
+
+    origin_header = request.headers.get("origin")
+    if origin_header:
+        origin_host = (urlparse(origin_header).hostname or "").lower()
+        if origin_host not in {"localhost", "127.0.0.1", "::1"}:
+            return False
+
+    return True
+
+
+def _issue_session_response(
+    *,
+    db: Session,
+    user: User,
+    orgs: list[OrganizationBrief],
+    request: Request,
+    action: str,
+    event_data: dict[str, object],
+):
+    settings = get_settings()
+    request_id = getattr(request.state, "request_id", None)
+    prior_cookie = request.cookies.get(settings.session_cookie_name)
+    now = datetime.now(timezone.utc)
+    if prior_cookie:
+        prior_session = db.scalar(
+            select(AuthSession).where(AuthSession.session_token_hash == hash_token(prior_cookie))
+        )
+        if prior_session and prior_session.revoked_at is None:
+            prior_session.revoked_at = now
+
+    raw_session_token = generate_token()
+    raw_csrf_token = generate_token()
+    expires_at = now + timedelta(hours=settings.session_ttl_hours)
+
+    session_row = AuthSession(
+        user_id=user.id,
+        session_token_hash=hash_token(raw_session_token),
+        csrf_token_hash=hash_token(raw_csrf_token),
+        expires_at=expires_at,
+        last_seen_at=now,
+    )
+    user.last_login_at = now
+    db.add(session_row)
+    db.flush()
+
+    record_audit_event(
+        db,
+        actor_type="operator" if user.role == UserRole.PROJECT_ADMIN.value else "client_admin",
+        actor_id=str(user.id),
+        action=action,
+        entity_type="auth_session",
+        entity_id=str(session_row.id),
+        organization_id=orgs[0].id if user.role == UserRole.CLIENT_ADMIN.value and orgs else None,
+        event_data=event_data,
+        request_id=request_id,
+    )
+    db.commit()
+    db.refresh(user)
+
+    payload_data = {
+        "user": UserResponse.model_validate(user).model_dump(mode="json"),
+        "organizations": [o.model_dump(mode="json") for o in orgs],
+        "csrf_token": raw_csrf_token,
+    }
+    json_resp = success_response(payload_data)
+    json_resp.set_cookie(
+        key=settings.session_cookie_name,
+        value=raw_session_token,
+        httponly=True,
+        secure=settings.session_cookie_secure,
+        samesite="lax",
+        max_age=settings.session_ttl_hours * 3600,
+        path="/",
+    )
+    return json_resp
 
 
 @router.post("/login")
@@ -117,62 +216,64 @@ def login(
             code="NO_ACTIVE_ORGANIZATION",
         )
 
-    # Rotate: revoke any prior cookie session presented during login
-    prior_cookie = request.cookies.get(settings.session_cookie_name)
-    now = datetime.now(timezone.utc)
-    if prior_cookie:
-        prior_session = db.scalar(
-            select(AuthSession).where(AuthSession.session_token_hash == hash_token(prior_cookie))
-        )
-        if prior_session and prior_session.revoked_at is None:
-            prior_session.revoked_at = now
-
-    raw_session_token = generate_token()
-    raw_csrf_token = generate_token()
-    expires_at = now + timedelta(hours=settings.session_ttl_hours)
-
-    session_row = AuthSession(
-        user_id=user.id,
-        session_token_hash=hash_token(raw_session_token),
-        csrf_token_hash=hash_token(raw_csrf_token),
-        expires_at=expires_at,
-        last_seen_at=now,
-    )
-    user.last_login_at = now
-    db.add(session_row)
-    db.flush()
-
-    record_audit_event(
-        db,
-        actor_type="operator" if user.role == UserRole.PROJECT_ADMIN.value else "client_admin",
-        actor_id=str(user.id),
-        action="auth.login_success",
-        entity_type="auth_session",
-        entity_id=str(session_row.id),
-        organization_id=orgs[0].id if user.role == UserRole.CLIENT_ADMIN.value and orgs else None,
-        event_data={"role": user.role},
-        request_id=request_id,
-    )
-    db.commit()
-    db.refresh(user)
     login_rate_limiter.reset(rate_key)
-
-    payload_data = {
-        "user": UserResponse.model_validate(user).model_dump(mode="json"),
-        "organizations": [o.model_dump(mode="json") for o in orgs],
-        "csrf_token": raw_csrf_token,
-    }
-    json_resp = success_response(payload_data)
-    json_resp.set_cookie(
-        key=settings.session_cookie_name,
-        value=raw_session_token,
-        httponly=True,
-        secure=settings.session_cookie_secure,
-        samesite="lax",
-        max_age=settings.session_ttl_hours * 3600,
-        path="/",
+    return _issue_session_response(
+        db=db,
+        user=user,
+        orgs=orgs,
+        request=request,
+        action="auth.login_success",
+        event_data={"role": user.role},
     )
-    return json_resp
+
+
+@router.post("/dev-session")
+def create_dev_session(
+    payload: DevSessionRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    if not settings.is_dev_access_active():
+        raise AppError("Development access is disabled", status_code=404, code="NOT_FOUND")
+
+    if not _is_loopback_request(request):
+        raise AppError(
+            "Development access is restricted to local loopback interfaces",
+            status_code=403,
+            code="FORBIDDEN",
+        )
+
+    expected_role = UserRole.PROJECT_ADMIN.value if payload.workspace == "admin" else UserRole.CLIENT_ADMIN.value
+    target_email = normalize_email(
+        settings.dev_admin_email if payload.workspace == "admin" else settings.dev_client_email
+    )
+
+    user = db.scalar(select(User).where(User.email == target_email))
+    if user is None or not user.is_active or user.role != expected_role:
+        raise AppError(
+            "Development workspace account is not configured. Run npm run db:seed.",
+            status_code=409,
+            code="DEV_ACCOUNTS_NOT_CONFIGURED",
+        )
+
+    orgs = _load_user_organizations(db, user)
+    if payload.workspace == "client":
+        if not any(org.org_key == settings.dev_org_key for org in orgs) and not orgs:
+            raise AppError(
+                "Development test organization membership is not configured. Run npm run db:seed.",
+                status_code=409,
+                code="DEV_ACCOUNTS_NOT_CONFIGURED",
+            )
+
+    return _issue_session_response(
+        db=db,
+        user=user,
+        orgs=orgs,
+        request=request,
+        action="auth.dev_login_success",
+        event_data={"role": user.role, "workspace": payload.workspace, "dev_access": True},
+    )
 
 
 @router.post("/logout")

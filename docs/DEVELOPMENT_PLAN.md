@@ -38,3 +38,6 @@
 
 13. **STAGE 11 — INTEGRATION, TESTING, DEPLOYMENT & JURY DEMONSTRATION** *(Priority: P0)*
     - End-to-end integration, RBAC & organization isolation testing, AI accuracy evaluation, recovery/rollback/approval/safety testing, database integrity, performance optimization, deployment, documentation, and repeatable jury demonstration.
+
+14. **STAGE 12 — PRODUCTION RELEASE HARDENING & MANDATORY AUTHENTICATION** *(Priority: P0 — Mandatory Release Gate)*
+    - Disable and remove temporary local development access (`APP_ENV=production`, `DEV_ACCESS_ENABLED=false`), restore mandatory `/login` entry for all unauthenticated users, and verify production authentication, RBAC, and organization isolation end-to-end.

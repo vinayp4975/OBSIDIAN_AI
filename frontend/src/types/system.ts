@@ -50,6 +50,7 @@ export interface SystemStatusData {
     status: 'not_connected' | 'unconfigured';
     configured: boolean;
   };
+  devAccessEnabled?: boolean;
   timestamp: string;
 }
 

@@ -31,3 +31,7 @@
 ## ADR-008: Session-Based Auth, Argon2id & Organization Isolation (Superseding Operator Token)
 - **Decision:** Replace `OPERATOR_API_TOKEN` with Argon2id password hashing, HTTP-only `obsidian_session` cookies, `SHA-256` hashed server-side `auth_sessions`, `X-CSRF-Token` validation, and strict `PROJECT_ADMIN` / `CLIENT_ADMIN` organization scoping.
 - **Rationale:** Prevents token bypasses, protects browser sessions against XSS/CSRF, and enforces multi-client data isolation in PostgreSQL and FastAPI.
+
+## ADR-009: Temporary Local-Only Development Access Mode & Direct Workspace Routing
+- **Decision:** Provide an opt-in local-only development access mode (`APP_ENV=development` and `DEV_ACCESS_ENABLED=true`, disabled by default and rejected at startup in `production`) that issues standard HTTP-only + CSRF `AuthSession` cookies for seeded dev identities (`dev-admin@obsidian.local` / `dev-client@obsidian.local`) via `POST /api/v1/auth/dev-session` on loopback interfaces.
+- **Rationale:** Accelerates Stage 3–11 development and testing across `/`, `/admin`, and `/client` without weakening backend authorization, organization isolation, or audit logging. Simultaneous Admin and Client sessions in one browser require separate browser profiles due to shared `obsidian_session` cookies. Mandatory removal/disabling is enforced as a Stage 12 release gate.

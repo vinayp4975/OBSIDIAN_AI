@@ -1,11 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { setApiCsrfToken, setUnauthorizedHandler } from '../services/apiClient';
 import {
+  enterDevWorkspaceRequest,
   fetchCsrfToken,
   fetchCurrentUser,
   loginRequest,
   logoutRequest,
 } from '../services/authService';
+import { fetchSystemStatus } from '../services/systemService';
 import type { AuthUser, OrganizationBrief } from '../types/auth';
 
 export interface AuthContextValue {
@@ -13,9 +15,12 @@ export interface AuthContextValue {
   organizations: OrganizationBrief[];
   activeOrgId: string | null;
   setActiveOrgId: (orgId: string) => void;
+  devAccessEnabled: boolean;
+  loggedOutManually: boolean;
   initializing: boolean;
   sessionExpired: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
+  enterDevWorkspace: (workspace: 'admin' | 'client') => Promise<AuthUser>;
   logout: () => Promise<void>;
   clearSessionExpired: () => void;
 }
@@ -26,8 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [organizations, setOrganizations] = useState<OrganizationBrief[]>([]);
   const [activeOrgId, setActiveOrgIdState] = useState<string | null>(null);
+  const [devAccessEnabled, setDevAccessEnabled] = useState<boolean>(false);
+  const [loggedOutManually, setLoggedOutManually] = useState<boolean>(false);
   const [initializing, setInitializing] = useState<boolean>(true);
   const [sessionExpired, setSessionExpired] = useState<boolean>(false);
+  const switchingRef = useRef<boolean>(false);
 
   const clearAuth = useCallback((expired = false) => {
     setUser(null);
@@ -48,7 +56,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      clearAuth(true);
+      if (!switchingRef.current) {
+        clearAuth(true);
+      }
     });
     return () => setUnauthorizedHandler(null);
   }, [clearAuth]);
@@ -56,24 +66,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     const initSession = async () => {
-      try {
-        const me = await fetchCurrentUser();
-        const csrf = await fetchCsrfToken();
-        if (active) {
-          setUser(me.user);
-          setOrganizations(me.organizations);
-          setActiveOrgIdState(me.organizations[0]?.id ?? null);
-          setApiCsrfToken(csrf.csrf_token);
-          setSessionExpired(false);
+      const [statusResult, meResult] = await Promise.allSettled([
+        fetchSystemStatus(),
+        fetchCurrentUser(),
+      ]);
+
+      if (!active) return;
+
+      if (statusResult.status === 'fulfilled') {
+        setDevAccessEnabled(Boolean(statusResult.value.devAccessEnabled));
+      } else {
+        setDevAccessEnabled(false);
+      }
+
+      if (meResult.status === 'fulfilled') {
+        try {
+          const csrf = await fetchCsrfToken();
+          if (active) {
+            setUser(meResult.value.user);
+            setOrganizations(meResult.value.organizations);
+            setActiveOrgIdState(meResult.value.organizations[0]?.id ?? null);
+            setApiCsrfToken(csrf.csrf_token);
+            setSessionExpired(false);
+          }
+        } catch {
+          if (active) {
+            clearAuth(false);
+          }
         }
-      } catch {
-        if (active) {
-          clearAuth(false);
-        }
-      } finally {
-        if (active) {
-          setInitializing(false);
-        }
+      } else {
+        clearAuth(false);
+      }
+
+      if (active) {
+        setInitializing(false);
       }
     };
     void initSession();
@@ -84,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string): Promise<AuthUser> => {
     const res = await loginRequest(email, password);
+    setLoggedOutManually(false);
     setUser(res.user);
     setOrganizations(res.organizations);
     setActiveOrgIdState(res.organizations[0]?.id ?? null);
@@ -92,7 +119,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }, []);
 
+  const enterDevWorkspace = useCallback(async (workspace: 'admin' | 'client'): Promise<AuthUser> => {
+    switchingRef.current = true;
+    try {
+      const res = await enterDevWorkspaceRequest(workspace);
+      setLoggedOutManually(false);
+      setUser(res.user);
+      setOrganizations(res.organizations);
+      setActiveOrgIdState(res.organizations[0]?.id ?? null);
+      setApiCsrfToken(res.csrf_token);
+      setSessionExpired(false);
+      return res.user;
+    } finally {
+      switchingRef.current = false;
+    }
+  }, []);
+
   const logout = useCallback(async () => {
+    setLoggedOutManually(true);
     try {
       await logoutRequest();
     } finally {
@@ -111,9 +155,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         organizations,
         activeOrgId,
         setActiveOrgId,
+        devAccessEnabled,
+        loggedOutManually,
         initializing,
         sessionExpired,
         login,
+        enterDevWorkspace,
         logout,
         clearSessionExpired,
       }}

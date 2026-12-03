@@ -1,4 +1,4 @@
-import { Bell, LogOut, Menu, RefreshCw, Settings, Sparkles } from 'lucide-react';
+import { Bell, Building2, LogIn, LogOut, Menu, RefreshCw, Settings, ShieldCheck, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -11,7 +11,7 @@ interface TopBarProps {
 
 export function TopBar({ onOpenMobileMenu, systemState }: TopBarProps) {
   const navigate = useNavigate();
-  const { user, organizations, activeOrgId, setActiveOrgId, logout } = useAuth();
+  const { user, organizations, activeOrgId, setActiveOrgId, devAccessEnabled, logout } = useAuth();
   const { status, loading, error, refresh } = systemState;
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -32,6 +32,11 @@ export function TopBar({ onOpenMobileMenu, systemState }: TopBarProps) {
     setProfileOpen(false);
     await logout();
     navigate('/login', { replace: true });
+  };
+
+  const handleDevSwitch = (workspace: 'admin' | 'client') => {
+    setProfileOpen(false);
+    navigate(workspace === 'admin' ? '/admin/overview' : '/client/overview', { replace: true });
   };
 
   return (
@@ -180,6 +185,37 @@ export function TopBar({ onOpenMobileMenu, systemState }: TopBarProps) {
                 <Settings className="h-3.5 w-3.5 text-[#64748B]" />
                 Settings
               </button>
+              {devAccessEnabled ? (
+                <div className="my-1.5 border-y border-[#E5E7EB] py-1.5">
+                  <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#7C3AED]">
+                    Development Mode
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDevSwitch('admin')}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium text-[#111827] hover:bg-[#F7F7FB]"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#7C3AED]" />
+                    Open Project Admin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDevSwitch('client')}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium text-[#111827] hover:bg-[#F7F7FB]"
+                  >
+                    <Building2 className="h-3.5 w-3.5 text-[#7C3AED]" />
+                    Open Client Admin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleLogout()}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium text-[#64748B] hover:bg-[#F7F7FB] hover:text-[#111827]"
+                  >
+                    <LogIn className="h-3.5 w-3.5" />
+                    Sign In
+                  </button>
+                </div>
+              ) : null}
               <button
                 type="button"
                 onClick={() => void handleLogout()}

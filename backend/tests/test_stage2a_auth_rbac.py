@@ -255,3 +255,100 @@ def test_rbac_and_strict_organization_isolation(db_session: Session):
         dash_a = client_a.get("/api/v1/dashboard/summary").json()["data"]
         assert dash_a["total_services"] == 1
         assert dash_a["critical_active_incidents"] == 0
+
+
+def test_dev_access_policy_and_session_isolation(db_session: Session, monkeypatch: pytest.MonkeyPatch):
+    from pydantic import ValidationError
+    from app.config.settings import Settings, get_settings
+
+    # Production must reject DEV_ACCESS_ENABLED=true
+    with pytest.raises(ValidationError):
+        Settings(APP_ENV="production", DEV_ACCESS_ENABLED=True, DATABASE_URL="postgresql://u:p@localhost:5433/db")
+
+    # Disabled by default / when DEV_ACCESS_ENABLED=false
+    get_settings.cache_clear()
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("DEV_ACCESS_ENABLED", "false")
+    with _make_client(db_session) as client:
+        status_res = client.get("/api/v1/system/status")
+        assert status_res.status_code == 200
+        assert status_res.json()["data"]["devAccessEnabled"] is False
+
+        disabled_res = client.post("/api/v1/auth/dev-session", json={"workspace": "admin"})
+        assert disabled_res.status_code == 404
+
+    # Enabled in local development mode with seeded dev accounts & org
+    suffix = uuid.uuid4().hex[:6]
+    dev_org_key = f"dev-sandbox-{suffix}"
+    dev_admin_email = f"dev-admin-{suffix}@obsidian.local"
+    dev_client_email = f"dev-client-{suffix}@obsidian.local"
+
+    get_settings.cache_clear()
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("DEV_ACCESS_ENABLED", "true")
+    monkeypatch.setenv("FRONTEND_ORIGIN", "http://localhost:5173")
+    monkeypatch.setenv("DEV_ORG_KEY", dev_org_key)
+    monkeypatch.setenv("DEV_ADMIN_EMAIL", dev_admin_email)
+    monkeypatch.setenv("DEV_CLIENT_EMAIL", dev_client_email)
+
+    dev_org = Organization(org_key=dev_org_key, name="[DEV] Sandbox Corp", is_active=True)
+    other_org = Organization(org_key=f"other-{suffix}", name="Other Org", is_active=True)
+    db_session.add_all([dev_org, other_org])
+    db_session.flush()
+
+    dev_admin = User(
+        email=dev_admin_email,
+        display_name="Dev Project Admin",
+        password_hash=hash_password("DevPass123!"),
+        role=UserRole.PROJECT_ADMIN.value,
+        is_active=True,
+    )
+    dev_client = User(
+        email=dev_client_email,
+        display_name="Dev Client Admin",
+        password_hash=hash_password("DevPass123!"),
+        role=UserRole.CLIENT_ADMIN.value,
+        is_active=True,
+    )
+    db_session.add_all([dev_admin, dev_client])
+    db_session.flush()
+    db_session.add(OrganizationMembership(user_id=dev_client.id, organization_id=dev_org.id, is_active=True))
+
+    other_svc = Service(
+        service_key=f"other-svc-{uuid.uuid4().hex[:6]}",
+        name="Other Org Service",
+        service_type="api",
+        environment="production",
+        criticality="high",
+        organization_id=other_org.id,
+        is_active=True,
+    )
+    db_session.add(other_svc)
+    db_session.commit()
+
+    try:
+        with _make_client(db_session) as client:
+            assert client.get("/api/v1/system/status").json()["data"]["devAccessEnabled"] is True
+
+            # Non-loopback origin rejected
+            non_local = client.post(
+                "/api/v1/auth/dev-session",
+                json={"workspace": "admin"},
+                headers={"Origin": "https://evil.example.com"},
+            )
+            assert non_local.status_code == 403
+
+            # Admin dev session works with HTTP-only cookie + CSRF
+            admin_res = client.post("/api/v1/auth/dev-session", json={"workspace": "admin"})
+            assert admin_res.status_code == 200
+            assert admin_res.json()["data"]["user"]["role"] == "PROJECT_ADMIN"
+            assert client.get("/api/v1/auth/me").json()["data"]["user"]["email"] == dev_admin_email
+
+            # Switch to client dev session -> enforces org isolation
+            client_res = client.post("/api/v1/auth/dev-session", json={"workspace": "client"})
+            assert client_res.status_code == 200
+            assert client_res.json()["data"]["user"]["role"] == "CLIENT_ADMIN"
+            assert client.get("/api/v1/organizations").status_code == 403
+            assert client.get(f"/api/v1/services/{other_svc.id}").status_code == 403
+    finally:
+        get_settings.cache_clear()

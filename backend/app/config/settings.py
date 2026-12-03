@@ -1,8 +1,11 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Optional
-from pydantic import Field, field_validator
+from urllib.parse import urlparse
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1", "[::1]"}
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -46,6 +49,16 @@ class Settings(BaseSettings):
         le=3600,
         validation_alias="LOGIN_RATE_LIMIT_WINDOW_SECONDS",
     )
+    dev_access_enabled: bool = Field(default=False, validation_alias="DEV_ACCESS_ENABLED")
+    dev_admin_email: str = Field(default="dev-admin@obsidian.local", validation_alias="DEV_ADMIN_EMAIL")
+    dev_client_email: str = Field(default="dev-client@obsidian.local", validation_alias="DEV_CLIENT_EMAIL")
+    dev_org_key: str = Field(default="dev-sandbox-org", validation_alias="DEV_ORG_KEY")
+
+    @model_validator(mode="after")
+    def validate_dev_access_policy(self) -> "Settings":
+        if self.app_env == "production" and self.dev_access_enabled:
+            raise ValueError("DEV_ACCESS_ENABLED cannot be enabled when APP_ENV=production")
+        return self
 
     @field_validator(
         "database_url",
@@ -103,6 +116,13 @@ class Settings(BaseSettings):
             "provider": provider,
             "model": self.ai_model,
         }
+
+    def is_dev_access_active(self) -> bool:
+        if self.app_env != "development" or not self.dev_access_enabled:
+            return False
+        parsed = urlparse(self.frontend_origin)
+        hostname = (parsed.hostname or "").lower()
+        return hostname in {"localhost", "127.0.0.1", "::1"}
 
     def get_target_system_configuration_status(self) -> dict[str, object]:
         configured = bool(self.target_system_url)

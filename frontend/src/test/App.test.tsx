@@ -263,4 +263,107 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
       expect(screen.getByText('Sign in to your workspace.')).toBeInTheDocument();
     });
   });
+
+  it('shows development workspace selection on / and establishes direct /admin session when dev access is enabled', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                devAccessEnabled: true,
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: false,
+            status: 401,
+            json: async () => ({ success: false, error: { code: 'UNAUTHORIZED', message: 'No session' } }),
+          };
+        }
+        if (url.includes('/v1/auth/dev-session')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'dev-admin-1',
+                  email: 'dev-admin@obsidian.local',
+                  display_name: 'Dev Project Admin',
+                  role: 'PROJECT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [],
+                csrf_token: 'dev-csrf-123',
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/topology')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { services: [], dependencies: [] } }) };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            success: true,
+            data: {
+              active_clients: 1,
+              total_services: 3,
+              total_incidents: 1,
+              active_incidents: 1,
+              critical_active_incidents: 0,
+              verified_resolved_incidents: 0,
+              seed_services_count: 3,
+              seed_incidents_count: 1,
+              service_health_distribution: { unknown: 3, healthy: 0, degraded: 0, unhealthy: 0, unreachable: 0 },
+              severity_breakdown: { critical: 0, high: 0, medium: 1, low: 0 },
+              incident_trend_7d: [],
+              recovery_stats: { executed: 0, successful: 0, escalated: 0 },
+              recent_incidents: [],
+              mttr_seconds: null,
+              automation_success_rate: null,
+              ai_accuracy: null,
+              metrics_status: 'unavailable_in_stage_2b',
+            },
+          }),
+        };
+      }),
+    );
+
+    renderWithAuth(['/']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Select your development workspace.')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Development Mode')).toBeInTheDocument();
+    expect(screen.getByText('Incident to Resolution')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Project Admin/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Platform Administration')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
+    expect(screen.getByRole('button', { name: /Open Client Admin/i })).toBeInTheDocument();
+  });
 });

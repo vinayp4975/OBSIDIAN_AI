@@ -24,17 +24,21 @@ import { ClientInfrastructurePage } from './pages/Client/ClientInfrastructurePag
 import { ClientOverviewPage } from './pages/Client/ClientOverviewPage';
 import { ClientReportsPage } from './pages/Client/ClientReportsPage';
 import { ClientSettingsPage } from './pages/Client/ClientSettingsPage';
+import { DevWorkspaceSelectPage } from './pages/Dev/DevWorkspaceSelectPage';
 import { LoginPage } from './pages/Login/LoginPage';
 import { OverviewPage } from './pages/Overview/OverviewPage';
 
-function RootRedirect() {
-  const { user, initializing } = useAuth();
+function RootRoute() {
+  const { user, initializing, devAccessEnabled } = useAuth();
   if (initializing) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F7F7FB] text-sm text-[#64748B]">
         Verifying session...
       </div>
     );
+  }
+  if (devAccessEnabled) {
+    return <DevWorkspaceSelectPage />;
   }
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -45,7 +49,7 @@ function RootRedirect() {
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<RootRedirect />} />
+      <Route path="/" element={<RootRoute />} />
       <Route path="/login" element={<LoginPage />} />
 
       {/* Project Admin Workspace */}
@@ -91,7 +95,7 @@ export function AppRoutes() {
         <Route path="settings" element={<ClientSettingsPage />} />
       </Route>
 
-      <Route path="*" element={<RootRedirect />} />
+      <Route path="*" element={<RootRoute />} />
     </Routes>
   );
 }

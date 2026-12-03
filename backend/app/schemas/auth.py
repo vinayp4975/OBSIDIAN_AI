@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 from app.models.enums import EnvironmentConnectionStatus, EnvironmentType, UserRole
 
@@ -10,6 +10,12 @@ class LoginRequest(BaseModel):
 
     email: str = Field(..., min_length=3, max_length=255)
     password: str = Field(..., min_length=1, max_length=256)
+
+
+class DevSessionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    workspace: Literal["admin", "client"]
 
 
 class ChangePasswordRequest(BaseModel):

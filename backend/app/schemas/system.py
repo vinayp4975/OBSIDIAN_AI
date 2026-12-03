@@ -34,4 +34,5 @@ class SystemStatusPayload(BaseModel):
     database: DatabaseStatusInfo
     aiProvider: AiProviderStatusInfo
     targetEnvironment: TargetEnvironmentStatusInfo
+    devAccessEnabled: bool = False
     timestamp: str

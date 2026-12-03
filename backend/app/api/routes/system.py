@@ -32,6 +32,7 @@ def get_system_status():
         },
         aiProvider=settings.get_ai_configuration_status(),
         targetEnvironment=settings.get_target_system_configuration_status(),
+        devAccessEnabled=settings.is_dev_access_active(),
         timestamp=datetime.now(timezone.utc).isoformat(),
     )
     return success_response(payload.model_dump(exclude_none=True))

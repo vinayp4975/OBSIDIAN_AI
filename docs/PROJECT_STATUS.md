@@ -1,7 +1,14 @@
 # OBSIDIAN AI — Project Status
 
-**Current Stage:** Stage 2C — Premium Minimalist Client Admin Workspace (Complete)
+**Current Stage:** Stage 2C + Development Access Mode & Direct Workspace Routing (Complete)
 **Last Updated:** 2026-12-03
+
+## Completed Tasks (Development Access Mode)
+
+- Added `DEV_ACCESS_ENABLED` (default `false`), `DEV_ADMIN_EMAIL`, `DEV_CLIENT_EMAIL`, and `DEV_ORG_KEY` in `backend/app/config/settings.py` with startup rejection if `APP_ENV=production` and `DEV_ACCESS_ENABLED=true`.
+- Added local loopback-only `POST /api/v1/auth/dev-session` (returns `404` when disabled, `403` for non-loopback requests) issuing normal HTTP-only `obsidian_session` cookies, CSRF tokens, and `auth.dev_login_success` audit events.
+- Updated `database/seeds/dev_seed.py` to seed `dev-admin@obsidian.local`, `dev-client@obsidian.local`, `[DEV] Sandbox Corp` (`dev-sandbox-org`), and linked sample services/incidents.
+- Added `DevWorkspaceSelectPage` (`/`), automatic dev session establishment in `ProtectedRoute` for `/admin` and `/client`, and a development-only workspace switcher in `TopBar` (hidden when disabled).
 
 ## Completed Tasks (Stage 2C)
 
@@ -14,7 +21,7 @@
 ## Verified Functionality
 
 - `npm run backend:check`, `npm run typecheck`, `npm run lint`, `npm run build`: All passing.
-- `npm run test`: **15/15** Pytest backend tests + **3/3** Vitest frontend tests passing.
+- `npm run test`: **16/16** Pytest backend tests + **4/4** Vitest frontend tests passing.
 
 ## Deliberately Deferred Features
 
