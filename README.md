@@ -147,3 +147,8 @@ For local development convenience (Stages 2C–11), OBSIDIAN AI supports direct 
   APP_ENV=production
   DEV_ACCESS_ENABLED=false
   ```
+
+
+## Stage 10 — Business Impact Intelligence, Operational Analytics, Audit & Reporting
+- **Analytics & Reporting:** Centralized operational KPIs, infrastructure reliability, incident intelligence, recovery effectiveness, overlapping-interval business impact analysis, chronological incident timelines, `fpdf2` PDF reports, and formula-safe CSV exports under `/api/v1/analytics/*`, `/client/reports`, and `/admin/analytics`.
+- **Metric Definitions:** See [`docs/ANALYTICS_METRIC_DEFINITIONS.md`](docs/ANALYTICS_METRIC_DEFINITIONS.md).

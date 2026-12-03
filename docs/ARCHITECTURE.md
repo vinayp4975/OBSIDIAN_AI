@@ -97,3 +97,10 @@ OBSIDIAN AI is structured as a **modular monolith** with four clearly separated 
 - **Independent Customer Project (`E:\DEMO TEST - [NOVA STORE]\`):** Runs as a standalone repository and runtime (`:5174` storefront, `:8000` API, `:8001` integration service, background worker) against an isolated `nova_store` PostgreSQL database.
 - **Continuous Client API Collector (`app/monitoring/collectors/client_api_collector.py`):** Polls `integration_api_url/observations` using `outbound_credential_encrypted` and feeds health, latency, and synthetic-labelled sandbox metrics into the standard detection pipeline.
 - **Sandbox Failure Simulator (`app/api/routes/simulator.py`, `ClientFailureSimulatorPage.tsx`):** Restricted strictly to `environment_type == "demonstration"` connections with `simulator` capability and `simulator_credential_encrypted`. Mutates only NOVA STORE's isolated sandbox state; OBSIDIAN detects incidents independently.
+
+
+## Stage 10 — Analytics, Business Impact & Reporting Architecture
+
+- **`backend/app/analytics/engine.py`:** Centralized deterministic KPI, reliability, incident intelligence, recovery effectiveness, business impact (overlapping downtime interval merging + direct/downstream dependency classification), and platform analytics computation.
+- **`backend/app/analytics/reporting.py`:** Chronological Incident Audit Timeline aggregator, 27-section Incident Resolution Report, Executive Operations Report, `fpdf2` PDF renderer, and formula-safe CSV exporter.
+- **`backend/app/models/analytics.py`:** `BusinessServiceMapping`, `BusinessCostModel`, `ReliabilityObjective`, and `ReportAuditRecord` (`0012_business_impact_analytics_reporting`).

@@ -100,3 +100,8 @@
 ### ADR-018: Explicit Infrastructure Error States Over Silent `/login` Redirects (Stage 9B)
 - **Decision:** Distinguish backend/database unavailability and dev-session initialization failures in `AuthContext` and `ProtectedRoute` with an explicit diagnostic panel and Retry action, rather than falling back to `/login` when `DEV_ACCESS_ENABLED=true`.
 - **Rationale:** Prevents transient DB/backend startup races or IPv6 proxy mismatches (`localhost` vs `127.0.0.1`) from locking developers out of workspaces during Stages 3–11 while keeping backend authentication and Stage 12 production enforcement intact.
+
+
+### ADR-019: Centralized Analytics Engine, Honest Missing-Data & Sampled Availability (Stage 10)
+- **Decision:** Centralize all KPI, reliability, incident intelligence, recovery effectiveness, business impact, and reporting calculations in `backend/app/analytics/engine.py` and `backend/app/analytics/reporting.py`, returning explicit `available: false` with `unavailable_reason` instead of fabricating zeros, merging overlapping downtime intervals per service, separating unconfigured cost models from sandbox demo estimates, and generating server-side PDFs (`fpdf2`) and formula-injection-safe CSV exports.
+- **Rationale:** Ensures every UI panel, PDF report, and CSV export shares identical definitions, preserves organization isolation, and avoids misleading financial or uptime claims.

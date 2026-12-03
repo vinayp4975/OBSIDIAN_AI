@@ -1,3 +1,9 @@
+from app.models.analytics import (
+    BusinessCostModel,
+    BusinessServiceMapping,
+    ReliabilityObjective,
+    ReportAuditRecord,
+)
 from app.models.audit import AuditEvent
 from app.models.auth import (
     AuthSession,
@@ -52,6 +58,10 @@ __all__ = [
     "HealthCheck",
     "VerificationResult",
     "AuditEvent",
+    "BusinessCostModel",
+    "BusinessServiceMapping",
+    "ReliabilityObjective",
+    "ReportAuditRecord",
     "MonitoringConfiguration",
     "MetricSample",
     "ServiceLog",

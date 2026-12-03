@@ -96,3 +96,12 @@
 ## Deliberately Deferred Features
 
 - Stage 10 Audit, Analytics, Business Impact & Reporting
+
+
+## Stage 10 Completed (Business Impact Intelligence, Operational Analytics, Audit & Reporting)
+
+- **Alembic Revision:** `0012_business_impact_analytics_reporting (head)` adding `business_service_mappings`, `business_cost_models`, `reliability_objectives`, and `report_audit_records`.
+- **Analytics & Reporting Backend (`backend/app/analytics/`):** Centralized KPI computation (MTTD, MTTA, MTTR, Verified Automation Success Rate, Action Completion Rate, Recurrence Rate, Sampled Observed Availability), overlapping-interval business impact engine, 27-section Incident Resolution Report & Executive Operations Report builders, genuine `fpdf2` PDF rendering, formula-safe CSV exports, and chronological Incident Audit Timeline.
+- **APIs (`backend/app/api/routes/analytics.py`, `audit.py`):** Added `/api/v1/analytics/*` endpoints (overview, reliability, incidents, recovery, business-impact, mappings, cost-models, objectives, platform, reports, exports, incident timeline) and extended `/api/v1/audit` with `actor_type`, `outcome`, `start_date`, `end_date`, and `action` search.
+- **Frontend:** Upgraded `ClientReportsPage` (`/client/reports`, 7 tabs + business mapping + cost model + PDF/CSV downloads + incident timeline) and `AnalyticsPage` (`/admin/analytics`, platform overview + audit search).
+- **Verified:** `dev:check`, `backend:check`, `typecheck`, `lint` (0 errors/warnings), **32/32** Pytest tests, **14/14** Vitest tests, `vite build`, `demo:check`, and **2/2** NOVA STORE tests passing.

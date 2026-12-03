@@ -1772,4 +1772,131 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
       expect(screen.getByRole('button', { name: /Retry Connection/i })).toBeInTheDocument();
     });
   });
+
+  it('renders Stage 10 Client Admin Reports & Analytics with KPIs, Business Impact, and PDF/CSV export links', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'u-cli-10',
+                  email: 's10@obsidian.local',
+                  display_name: 'S10 Client',
+                  role: 'CLIENT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [{ id: 'org-10', name: 'NOVA STORE Corp', slug: 'nova-store' }],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { csrf_token: 'c-10' } }) };
+        }
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                devAccessEnabled: true,
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/analytics/overview')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                reporting_period: { start: new Date().toISOString(), end: new Date().toISOString() },
+                data_freshness: null,
+                total_incidents: 2,
+                active_incidents: 1,
+                verified_resolved_incidents: 1,
+                mttd: { value: 15, unit: 'seconds', sample_count: 1, definition: 'MTTD', available: true, unavailable_reason: null },
+                mtta: { value: null, unit: 'seconds', sample_count: 0, definition: 'MTTA', available: false, unavailable_reason: 'None' },
+                mttr: { value: 120, unit: 'seconds', sample_count: 1, definition: 'MTTR', available: true, unavailable_reason: null },
+                verified_automation_success_rate: { value: 100, unit: 'percent', sample_count: 1, definition: 'Auto', available: true, unavailable_reason: null },
+                action_completion_rate: { value: 100, unit: 'percent', sample_count: 1, definition: 'Comp', available: true, unavailable_reason: null },
+                recurrence_rate: { value: 0, unit: 'percent', sample_count: 2, definition: 'Rec', available: true, unavailable_reason: null },
+                observed_availability: { value: 99.5, unit: 'percent', sample_count: 20, coverage_pct: 100, definition: 'Avail', available: true, unavailable_reason: null },
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/analytics/business-impact')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                merged_downtime_minutes: 5,
+                direct_impacts: [],
+                potential_impacts: [],
+                unmapped_affected_services: [],
+                financial_estimate: { configured: false, label: 'Financial impact not configured.', estimated_downtime_cost: null, currency: null },
+                reliability_objectives: [],
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/analytics/incidents')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: { total: 2, escalated: 0, recurrent: 0, trend: [], by_severity: [], by_category: [], by_source: [], top_services: [] },
+            }),
+          };
+        }
+        if (url.includes('/v1/analytics/recovery')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ success: true, data: { funnel: {}, runbooks: [], before_after_comparisons: [] } }),
+          };
+        }
+        if (url.includes('/v1/analytics/reliability')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { services: [], total_services: 0 } }) };
+        }
+        return { ok: true, status: 200, json: async () => ({ success: true, data: { items: [], total: 0 } }) };
+      }),
+    );
+
+    renderWithAuth(['/client/reports']);
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Reports & Analytics' })).toBeInTheDocument();
+      expect(screen.getByText('120s')).toBeInTheDocument();
+      expect(screen.getByText('Not configured')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reports' }));
+    await waitFor(() => {
+      expect(screen.getByText(/Operations PDF/i)).toBeInTheDocument();
+      expect(screen.getByText(/incidents.csv/i)).toBeInTheDocument();
+    });
+  });
 });

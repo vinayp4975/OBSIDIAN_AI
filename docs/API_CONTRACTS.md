@@ -133,3 +133,22 @@ All operational, client-management, and state-changing endpoints require an auth
 - `GET /api/v1/simulator/status` — Retrieve connected demonstration sandbox status, service states, predefined scenarios (A–J), and OBSIDIAN's independently observed incidents
 - `POST /api/v1/simulator/activate` — Activate a predefined sandbox scenario on a verified `demonstration` connection (`X-CSRF-Token`, `403` on `production`)
 - `POST /api/v1/simulator/reset` — Reset sandbox application state to healthy while preserving OBSIDIAN incident/audit history (`X-CSRF-Token`)
+
+
+## Stage 10 Analytics, Business Impact & Reporting Endpoints
+
+- `GET /api/v1/analytics/overview` — Scoped operational KPIs (MTTD, MTTA, MTTR, Verified Automation Success Rate, Action Completion Rate, Recurrence Rate, Sampled Observed Availability).
+- `GET /api/v1/analytics/reliability` — Service reliability breakdown and sampled availability.
+- `GET /api/v1/analytics/incidents` — Incident volume trend, severity/category/source distributions, and top recurring/affected services.
+- `GET /api/v1/analytics/recovery` — Recovery funnel, runbook performance, and before/after verification comparisons.
+- `GET /api/v1/analytics/business-impact` — Overlapping-interval merged downtime minutes, direct vs. potential downstream business function impacts, and explicit cost-model status.
+- `GET/PUT /api/v1/analytics/business-impact/mappings` — List and upsert `BusinessServiceMapping` (`X-CSRF-Token`).
+- `GET/PUT /api/v1/analytics/business-impact/cost-model` — List and upsert `BusinessCostModel` (`X-CSRF-Token`).
+- `GET/PUT /api/v1/analytics/objectives` — List and upsert `ReliabilityObjective` (`X-CSRF-Token`).
+- `GET /api/v1/analytics/platform` — `PROJECT_ADMIN` cross-organization platform analytics.
+- `GET /api/v1/analytics/incidents/{incident_id}/timeline` — Chronological Incident Audit Timeline.
+- `GET /api/v1/analytics/reports/incident/{incident_id}` — 27-section Incident Resolution Report (JSON).
+- `GET /api/v1/analytics/reports/incident/{incident_id}/pdf` — Downloadable `fpdf2` Incident Resolution PDF.
+- `GET /api/v1/analytics/reports/operations` & `/pdf` — Executive Operations Report (JSON & PDF).
+- `GET /api/v1/analytics/exports/csv` — Formula-injection-safe CSV export (`incidents`, `executions`, `audit`, `business_impact`).
+- `GET /api/v1/audit` — Extended with `actor_type`, `outcome`, `start_date`, `end_date`, and case-insensitive `action` substring filter.

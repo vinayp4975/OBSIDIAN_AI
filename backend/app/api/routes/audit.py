@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import desc, func, select
@@ -18,7 +19,11 @@ def list_audit_events(
     organization_id: Optional[uuid.UUID] = None,
     entity_type: Optional[str] = None,
     action: Optional[str] = None,
+    actor_type: Optional[str] = None,
+    outcome: Optional[str] = None,
     incident_id: Optional[uuid.UUID] = None,
+    start_date: Optional[datetime] = None,
+    end_date: Optional[datetime] = None,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     current_user: AuthenticatedUser = Depends(get_current_user),
@@ -36,11 +41,23 @@ def list_audit_events(
         stmt = stmt.where(AuditEvent.entity_type == entity_type)
         count_stmt = count_stmt.where(AuditEvent.entity_type == entity_type)
     if action is not None:
-        stmt = stmt.where(AuditEvent.action == action)
-        count_stmt = count_stmt.where(AuditEvent.action == action)
+        stmt = stmt.where(AuditEvent.action.ilike(f"%{action}%"))
+        count_stmt = count_stmt.where(AuditEvent.action.ilike(f"%{action}%"))
+    if actor_type is not None:
+        stmt = stmt.where(AuditEvent.actor_type == actor_type)
+        count_stmt = count_stmt.where(AuditEvent.actor_type == actor_type)
+    if outcome is not None:
+        stmt = stmt.where(AuditEvent.outcome == outcome)
+        count_stmt = count_stmt.where(AuditEvent.outcome == outcome)
     if incident_id is not None:
         stmt = stmt.where(AuditEvent.incident_id == incident_id)
         count_stmt = count_stmt.where(AuditEvent.incident_id == incident_id)
+    if start_date is not None:
+        stmt = stmt.where(AuditEvent.created_at >= start_date)
+        count_stmt = count_stmt.where(AuditEvent.created_at >= start_date)
+    if end_date is not None:
+        stmt = stmt.where(AuditEvent.created_at <= end_date)
+        count_stmt = count_stmt.where(AuditEvent.created_at <= end_date)
 
     stmt = stmt.order_by(desc(AuditEvent.created_at)).offset(offset).limit(limit)
 

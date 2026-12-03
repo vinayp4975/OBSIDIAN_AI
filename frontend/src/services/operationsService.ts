@@ -200,12 +200,14 @@ export function createIncidentEvidence(
 export function listAuditEvents(params?: {
   organization_id?: string;
   entity_type?: string;
+  action?: string;
   limit?: number;
   offset?: number;
 }) {
   const qs = new URLSearchParams();
   if (params?.organization_id) qs.set('organization_id', params.organization_id);
   if (params?.entity_type) qs.set('entity_type', params.entity_type);
+  if (params?.action) qs.set('action', params.action);
   if (params?.limit !== undefined) qs.set('limit', String(params.limit));
   if (params?.offset !== undefined) qs.set('offset', String(params.offset));
   const query = qs.toString() ? `?${qs.toString()}` : '';

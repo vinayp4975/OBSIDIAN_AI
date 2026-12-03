@@ -91,3 +91,11 @@ erDiagram
 ### Stage 9 Schema Additions (`0011_demo_environment_integration`)
 - **`infrastructure_connections` (`app/models/integrations.py`):** Extended with `recovery_credential_encrypted` and `simulator_credential_encrypted` to separate recovery and sandbox simulator credentials from monitoring credentials.
 - **Isolated `nova_store` Database (`E:\DEMO TEST - [NOVA STORE]\backend\app\models.py`):** Separate PostgreSQL database containing `nova_products`, `nova_orders`, `nova_order_items`, `nova_worker_heartbeats`, `nova_sandbox_state`, `nova_recovery_operations`, `nova_telemetry_counters`, and `nova_webhook_deliveries`.
+
+
+## Stage 10 Tables (`0012_business_impact_analytics_reporting`)
+
+- **`business_service_mappings`**: Maps technical `Service` records to `business_function_name`, `business_criticality`, `owner_team`, and `is_demo_data` per organization.
+- **`business_cost_models`**: Configures per-organization/environment `currency`, `cost_per_minute`, `assumptions`, `is_active`, and `is_demo_estimate` (clearly separated from unconfigured financial impact).
+- **`reliability_objectives`**: Stores organization/service `target_availability_pct`, `target_mttr_seconds`, and `evaluation_window_days`.
+- **`report_audit_records`**: Persists audit metadata (`report_type`, `report_format`, `scope_json`, `generated_by_user_id`, `created_at`) for generated PDF/CSV/JSON reports.

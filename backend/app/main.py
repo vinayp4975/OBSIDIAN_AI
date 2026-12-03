@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from app.api.routes.analytics import router as analytics_router
 from app.api.routes.audit import router as audit_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.connections import router as connections_router
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
     application.include_router(safety_router, prefix="/api")
     application.include_router(executions_router, prefix="/api")
     application.include_router(verifications_router, prefix="/api")
+    application.include_router(analytics_router, prefix="/api")
     application.include_router(simulator_router, prefix="/api")
     application.include_router(dev_fixtures_router, prefix="/api")
 

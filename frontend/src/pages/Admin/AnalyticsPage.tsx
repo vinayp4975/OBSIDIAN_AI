@@ -1,36 +1,45 @@
-import { FileSearch } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { FileSearch, RefreshCw } from 'lucide-react';
 import { IncidentTrendChart } from '../../components/charts/IncidentTrendChart';
 import { PageShell } from '../../components/common/PageShell';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyErrorStates';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import {
+  fetchPlatformAnalytics,
+  type PlatformAnalyticsData,
+} from '../../services/analyticsService';
 import { listAuditEvents } from '../../services/operationsService';
 import { fetchDashboardSummary } from '../../services/systemService';
 import type { AuditEventItem } from '../../types/operations';
 import type { DashboardSummaryData } from '../../types/system';
 
 export function AnalyticsPage() {
+  const [period, setPeriod] = useState<'24h' | '7d' | '30d'>('7d');
   const [summary, setSummary] = useState<DashboardSummaryData | null>(null);
+  const [platform, setPlatform] = useState<PlatformAnalyticsData | null>(null);
   const [auditEvents, setAuditEvents] = useState<AuditEventItem[]>([]);
+  const [actionFilter, setActionFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [sum, aud] = await Promise.all([
+      const [sum, plat, aud] = await Promise.all([
         fetchDashboardSummary(),
-        listAuditEvents({ limit: 25 }),
+        fetchPlatformAnalytics(period),
+        listAuditEvents({ action: actionFilter.trim() || undefined, limit: 30 }),
       ]);
       setSummary(sum);
+      setPlatform(plat);
       setAuditEvents(aud.items);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load analytics');
+      setError(err instanceof Error ? err.message : 'Failed to load platform analytics');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [period, actionFilter]);
 
   useEffect(() => {
     void loadData();
@@ -40,83 +49,89 @@ export function AnalyticsPage() {
     <PageShell
       eyebrow="OBSERVABILITY & AUDIT"
       title="Analytics & Audit Trail"
-      description="Incident trends, verified reliability metrics, and read-only operational audit events."
+      description="Platform-wide operational telemetry, client adoption, verified reliability metrics, and administrative audit events."
     >
       {error ? <ErrorState message={error} onRetry={() => void loadData()} /> : null}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        {[
-          { label: 'Total Incidents', value: summary?.total_incidents ?? 0 },
-          { label: 'Verified Resolved', value: summary?.verified_resolved_incidents ?? 0 },
-          {
-            label: 'MTTR',
-            value: summary?.mttr_seconds !== null && summary?.mttr_seconds !== undefined
-              ? `${Math.round(summary.mttr_seconds)}s`
-              : '—',
-          },
-          {
-            label: 'Automation Success',
-            value:
-              summary?.automation_success_rate !== null && summary?.automation_success_rate !== undefined
-                ? `${summary.automation_success_rate}%`
-                : '—',
-          },
-        ].map((item) => (
-          <div key={item.label} className="rounded-2xl border border-[#E5E7EB]/80 bg-[#FFFFFF] p-4 shadow-xs">
-            <div className="text-xs text-[#64748B]">{item.label}</div>
-            <div className="mt-1 text-2xl font-bold text-[#111827]">{item.value}</div>
-          </div>
-        ))}
+      <div className="mb-4 flex items-center justify-between">
+        <div className="flex gap-2">
+          {(['24h', '7d', '30d'] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setPeriod(p)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-medium ${
+                period === p ? 'bg-[#7C3AED] text-white' : 'border border-[#E5E7EB] bg-white text-[#64748B]'
+              }`}
+            >
+              Last {p}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => void loadData()}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3 py-1.5 text-xs font-medium"
+        >
+          <RefreshCw className="h-3.5 w-3.5" /> Refresh
+        </button>
       </div>
 
-      <IncidentTrendChart data={summary?.incident_trend_7d ?? []} />
-
-      <section className="overflow-hidden rounded-2xl border border-[#E5E7EB]/80 bg-[#FFFFFF] shadow-xs">
-        <div className="border-b border-[#E5E7EB] px-5 py-4">
-          <h2 className="text-sm font-semibold text-[#111827]">Audit Events (Read-Only)</h2>
+      {platform ? (
+        <div className="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            { label: 'Active Organizations', value: `${platform.organizations_active}/${platform.organizations_total}` },
+            { label: 'Environments', value: platform.environments_total },
+            { label: 'Active Integrations', value: platform.connections_active },
+            { label: 'Investigations', value: platform.investigations_in_period },
+            { label: 'Executions', value: platform.executions_in_period },
+            { label: 'Verifications', value: platform.verifications_in_period },
+          ].map((item) => (
+            <div key={item.label} className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
+              <p className="text-[11px] font-medium text-[#64748B]">{item.label}</p>
+              <p className="mt-1.5 text-xl font-semibold text-[#111827]">{item.value}</p>
+            </div>
+          ))}
         </div>
-        {loading ? (
-          <div className="h-40 animate-pulse bg-[#FFFFFF]" />
+      ) : null}
+
+      {summary ? (
+        <div className="mb-5 rounded-2xl border border-[#E5E7EB] bg-white p-5">
+          <h2 className="mb-3 text-sm font-semibold text-[#111827]">Platform Incident Trend</h2>
+          <IncidentTrendChart data={summary.incident_trend_7d ?? []} />
+        </div>
+      ) : null}
+
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-[#111827]">Platform Audit Events</h2>
+          <input
+            value={actionFilter}
+            onChange={(e) => setActionFilter(e.target.value)}
+            placeholder="Search action..."
+            className="rounded-xl border border-[#E5E7EB] px-3 py-1.5 text-xs"
+          />
+        </div>
+        {loading && auditEvents.length === 0 ? (
+          <p className="text-xs text-[#64748B]">Loading audit trail...</p>
         ) : auditEvents.length === 0 ? (
-          <div className="p-6">
-            <EmptyState
-              icon={FileSearch}
-              title="No audit events recorded"
-              description="Operational mutations and authentication events will appear here."
-            />
-          </div>
+          <EmptyState icon={FileSearch} title="No audit events" description="No platform audit events match your search." />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E5E7EB] bg-[#F7F7FB] text-[#64748B]">
-                <tr>
-                  <th className="px-5 py-3 font-medium">Action</th>
-                  <th className="px-5 py-3 font-medium">Entity</th>
-                  <th className="px-5 py-3 font-medium">Actor</th>
-                  <th className="px-5 py-3 font-medium">Outcome</th>
-                  <th className="px-5 py-3 font-medium">Timestamp</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
-                {auditEvents.map((ev) => (
-                  <tr key={ev.id}>
-                    <td className="px-5 py-3 font-mono font-medium text-[#111827]">{ev.action}</td>
-                    <td className="px-5 py-3 text-[#64748B]">{ev.entity_type}</td>
-                    <td className="px-5 py-3 text-[#64748B]">{ev.actor_type}</td>
-                    <td className="px-5 py-3">
-                      <StatusBadge
-                        label={ev.outcome}
-                        tone={ev.outcome === 'success' ? 'healthy' : ev.outcome === 'denied' ? 'warning' : 'critical'}
-                      />
-                    </td>
-                    <td className="px-5 py-3 text-[#64748B]">{new Date(ev.created_at).toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="space-y-2 text-xs">
+            {auditEvents.map((ev) => (
+              <div key={ev.id} className="flex items-center justify-between border-b border-[#E5E7EB]/60 py-2">
+                <div>
+                  <span className="font-mono font-semibold text-[#111827]">{ev.action}</span>
+                  <span className="ml-2 text-[#64748B]">
+                    {ev.actor_type}:{ev.actor_id} · {ev.entity_type}
+                  </span>
+                </div>
+                <StatusBadge label={ev.outcome} tone={ev.outcome === 'success' ? 'healthy' : 'warning'} />
+              </div>
+            ))}
           </div>
         )}
-      </section>
+      </div>
     </PageShell>
   );
 }

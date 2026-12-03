@@ -31,3 +31,10 @@ This repeatable workflow demonstrates **OBSIDIAN AI** (`http://localhost:5173`) 
 6. **Independent Verification (Stage 8):** Watch the **Verification** tab collect 3 distinct healthy observations before marking the incident `resolved`.
 7. **Restored Storefront (Window 1):** Refresh NOVA STORE (`http://localhost:5174`) and confirm the catalogue loads normally again.
 8. **False Recovery / Reset:** Optionally demonstrate **Scenario H (False Recovery)** to show OBSIDIAN blocking premature resolution, then click **Reset Demonstration** to restore baseline while preserving OBSIDIAN audit history.
+
+
+## Stage 10 — Business Impact & Executive Reporting Demo Step
+1. Open Client Admin **Reports & Analytics** (`/client/reports`).
+2. Review **Overview** KPIs (MTTD, MTTA, Verified MTTR, Verified Automation Success Rate, Sampled Observed Availability).
+3. In **Business Impact**, map NOVA STORE services to business functions and optionally configure a Sandbox Demo Cost Model (`is_demo_estimate: true`).
+4. In **Reports**, preview the 27-section Incident Resolution Report, inspect the chronological Incident Audit Timeline, and download a genuine **PDF** or **CSV** export.
