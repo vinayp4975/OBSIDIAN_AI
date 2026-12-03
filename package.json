@@ -1,0 +1,25 @@
+{
+  "name": "nova-store-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NOVA STORE — Independent Customer E-Commerce Application & Integration Sandbox",
+  "scripts": {
+    "setup": "python -m venv .venv && .\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt && .\\.venv\\Scripts\\python.exe scripts/setup_db.py && npm --prefix frontend ci",
+    "dev": "concurrently --names \"NOVA-API,NOVA-INT,NOVA-WRK,NOVA-WEB\" --prefix-colors \"green,yellow,blue,cyan\" \".\\.venv\\Scripts\\python.exe backend/app/main.py\" \".\\.venv\\Scripts\\python.exe integration/main.py\" \".\\.venv\\Scripts\\python.exe worker/worker.py\" \"npm --prefix frontend run dev\"",
+    "dev:api": ".\\.venv\\Scripts\\python.exe backend/app/main.py",
+    "dev:integration": ".\\.venv\\Scripts\\python.exe integration/main.py",
+    "dev:worker": ".\\.venv\\Scripts\\python.exe worker/worker.py",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "check": ".\\.venv\\Scripts\\python.exe -m compileall -q backend integration worker && npm --prefix frontend run typecheck",
+    "build": "npm --prefix frontend run build",
+    "test": ".\\.venv\\Scripts\\python.exe -m pytest tests",
+    "bootstrap:obsidian": ".\\.venv\\Scripts\\python.exe scripts/bootstrap_obsidian_connection.py"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
