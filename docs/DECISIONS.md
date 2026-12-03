@@ -105,3 +105,8 @@
 ### ADR-019: Centralized Analytics Engine, Honest Missing-Data & Sampled Availability (Stage 10)
 - **Decision:** Centralize all KPI, reliability, incident intelligence, recovery effectiveness, business impact, and reporting calculations in `backend/app/analytics/engine.py` and `backend/app/analytics/reporting.py`, returning explicit `available: false` with `unavailable_reason` instead of fabricating zeros, merging overlapping downtime intervals per service, separating unconfigured cost models from sandbox demo estimates, and generating server-side PDFs (`fpdf2`) and formula-injection-safe CSV exports.
 - **Rationale:** Ensures every UI panel, PDF report, and CSV export shares identical definitions, preserves organization isolation, and avoids misleading financial or uptime claims.
+
+
+### ADR-020: Detached PostgreSQL Startup & Loopback Proxy Bypass (Stage 11)
+- **Decision:** Launch `pg_ctl.exe start` via `Win32_Process.Create` with bounded `pg_isready` polling in `database/scripts/start-postgres.ps1`, and set `trust_env=False` on internal/client integration `httpx` clients while keeping `trust_env=True` on the external LLM provider adapter.
+- **Rationale:** Prevents temporary terminal job objects from terminating PostgreSQL 18 on shell exit and prevents system `HTTP_PROXY` settings from intercepting `127.0.0.1` loopback integration traffic.

@@ -71,7 +71,7 @@ async def dispatch_recovery_action(
 
     started = time.perf_counter()
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(timeout_seconds), transport=transport) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(timeout_seconds), transport=transport, trust_env=False) as client:
             resp = await client.post(target_url, json=payload, headers=headers)
             duration_ms = int((time.perf_counter() - started) * 1000)
 
@@ -112,7 +112,7 @@ async def dispatch_recovery_action(
         # Check status endpoint if supported before declaring uncertain
         status_url = f"{base_url}/recover/status/{idempotency_key}"
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(5.0), transport=transport) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(5.0), transport=transport, trust_env=False) as client:
                 st_resp = await client.get(status_url, headers=headers)
                 if st_resp.status_code == 200:
                     st_data = st_resp.json().get("data", {})

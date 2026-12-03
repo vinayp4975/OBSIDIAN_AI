@@ -120,7 +120,7 @@ async def get_simulator_status(
     remote_status: dict[str, Any] = {}
     reachable = True
     try:
-        async with httpx.AsyncClient(timeout=4.0) as client:
+        async with httpx.AsyncClient(timeout=4.0, trust_env=False) as client:
             sc_resp = await client.get(f"{base_url}/simulator/scenarios", headers=headers)
             st_resp = await client.get(f"{base_url}/simulator/status", headers=headers)
             if sc_resp.status_code == 200:
@@ -162,7 +162,7 @@ async def get_simulator_status(
                 "detected_at": inc.detected_at.isoformat(),
                 "verification_status": ver.verification_status if ver else None,
                 "verification_score": ver.verification_score if ver else None,
-                "is_active": inc.status not in {IncidentStatus.RESOLVED.value, IncidentStatus.CLOSED.value},
+                "is_active": inc.status != IncidentStatus.RESOLVED.value,
             }
         )
 
@@ -201,7 +201,7 @@ async def activate_sandbox_scenario(
     headers = {"Authorization": f"Bearer {conn.simulator_credential_encrypted}", "Content-Type": "application/json"}
 
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=10.0, trust_env=False) as client:
             resp = await client.post(
                 f"{base_url}/simulator/activate",
                 json={"scenario_id": payload.scenario_id, "duration_seconds": payload.duration_seconds},
@@ -240,7 +240,7 @@ async def reset_sandbox_simulator(
     headers = {"Authorization": f"Bearer {conn.simulator_credential_encrypted}", "Content-Type": "application/json"}
 
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=10.0, trust_env=False) as client:
             resp = await client.post(f"{base_url}/simulator/reset", headers=headers)
     except httpx.RequestError as exc:
         raise AppError(f"Sandbox simulator unreachable: {type(exc).__name__}", status_code=502, code="SANDBOX_UNREACHABLE") from exc

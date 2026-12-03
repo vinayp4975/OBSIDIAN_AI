@@ -97,7 +97,7 @@ async def _fetch_client_manifest(
         raise AppError(reason_m or "Manifest URL is not allowed", status_code=422, code="UNAPPROVED_TARGET")
 
     try:
-        async with httpx.AsyncClient(follow_redirects=False, timeout=5.0) as client:
+        async with httpx.AsyncClient(follow_redirects=False, timeout=5.0, trust_env=False) as client:
             resp = await client.get(
                 manifest_url,
                 headers={"Authorization": f"Bearer {credential}", "Accept": "application/json"},

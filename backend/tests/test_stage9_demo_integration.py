@@ -88,6 +88,7 @@ def nova_integration_server():
     proc_env = os.environ.copy()
     proc_env.update(nenv)
     proc_env["NOVA_INTEGRATION_PORT"] = str(port)
+    proc_env["OBSIDIAN_INGEST_KEY"] = ""
     proc = subprocess.Popen(
         [sys.executable, str(_DEMO_ROOT / "integration" / "main.py")],
         cwd=str(_DEMO_ROOT),

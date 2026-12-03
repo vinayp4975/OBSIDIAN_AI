@@ -58,6 +58,7 @@ class HttpServiceCollector(BaseCollector):
             async with httpx.AsyncClient(
                 follow_redirects=False,
                 timeout=float(config.timeout_seconds),
+                trust_env=False,
             ) as client:
                 resp = await client.get(full_url, headers={"Accept": "application/json,text/plain"})
             latency_ms = max(0, int((time.perf_counter() - started) * 1000))

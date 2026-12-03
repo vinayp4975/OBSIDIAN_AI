@@ -71,7 +71,7 @@ class ClientApiCollector:
 
         started = time.perf_counter()
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(5.0), transport=transport) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(5.0), transport=transport, trust_env=False) as client:
                 resp = await client.get(obs_url, headers=headers)
             latency_ms = max(0, int((time.perf_counter() - started) * 1000))
         except httpx.TimeoutException as exc:

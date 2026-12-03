@@ -105,3 +105,11 @@
 - **APIs (`backend/app/api/routes/analytics.py`, `audit.py`):** Added `/api/v1/analytics/*` endpoints (overview, reliability, incidents, recovery, business-impact, mappings, cost-models, objectives, platform, reports, exports, incident timeline) and extended `/api/v1/audit` with `actor_type`, `outcome`, `start_date`, `end_date`, and `action` search.
 - **Frontend:** Upgraded `ClientReportsPage` (`/client/reports`, 7 tabs + business mapping + cost model + PDF/CSV downloads + incident timeline) and `AnalyticsPage` (`/admin/analytics`, platform overview + audit search).
 - **Verified:** `dev:check`, `backend:check`, `typecheck`, `lint` (0 errors/warnings), **32/32** Pytest tests, **14/14** Vitest tests, `vite build`, `demo:check`, and **2/2** NOVA STORE tests passing.
+
+
+## Stage 11 Completed (Complete System Integration, Accuracy Validation, Regression Testing & Optimization)
+
+- **Resolved 8 P1 Defects (`DEF-01`–`DEF-08`):** Fixed detached PostgreSQL 18 persistence (`start-postgres.ps1`), NOVA STORE `main.py` `sys.path`, `trust_env=False` for local integration `httpx` clients in both repos, `bootstrap_obsidian_connection.py` CSRF fetch, `simulator.py` `IncidentStatus.CLOSED` `500`, `reporting.py` `Investigation` field mismatches (`ai_model`, `evidence_support_score`, `blast_radius_snapshot`), and `test_stage9_demo_integration.py` isolated env handling.
+- **Verified Live Stack & Browser UI:** Verified all 6 components (`:5173`, `:5000`, `:5433`, `:5174`, `:8000`, `:8001` + worker), all 10 Failure Simulator scenarios (A–J), and Playwright (`msedge`) desktop + mobile UI rendering with 0 `5xx` errors.
+- **Automated Regression Suite:** **33/33** Backend Pytest + **14/14** Frontend Vitest + **2/2** NOVA STORE Pytest (**49/49** total), `typecheck`, `lint`, `vite build`, `dev:check`, `backend:check`, and `demo:check` all passing.
+- **Remaining Configuration Blockers:** External LLM (`LLM_ENABLED=False`) and external SMTP (`SMTP_HOST` unset) remain blocked by local configuration; Development Access Mode remains active until Stage 12.

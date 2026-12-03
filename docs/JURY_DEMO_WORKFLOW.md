@@ -38,3 +38,10 @@ This repeatable workflow demonstrates **OBSIDIAN AI** (`http://localhost:5173`) 
 2. Review **Overview** KPIs (MTTD, MTTA, Verified MTTR, Verified Automation Success Rate, Sampled Observed Availability).
 3. In **Business Impact**, map NOVA STORE services to business functions and optionally configure a Sandbox Demo Cost Model (`is_demo_estimate: true`).
 4. In **Reports**, preview the 27-section Incident Resolution Report, inspect the chronological Incident Audit Timeline, and download a genuine **PDF** or **CSV** export.
+
+
+## Stage 11 — Verified Startup & Jury Demo Prerequisites
+1. Ensure PostgreSQL 18 is running persistently: `npm run db:start` (verified detached via `Win32_Process.Create`).
+2. Start OBSIDIAN AI (`npm run dev` -> `:5173`, `:5000`) and NOVA STORE (`npm run demo:dev` -> `:5174`, `:8000`, `:8001`, worker).
+3. Bootstrap connection if not already connected: `cd "E:\DEMO TEST - [NOVA STORE]" && npm run bootstrap:obsidian`.
+4. Note: Keep `trust_env=False` on local integration clients (already configured in Stage 11) so Windows proxy variables do not interfere with `127.0.0.1` loopback calls.

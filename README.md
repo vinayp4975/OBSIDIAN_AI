@@ -152,3 +152,8 @@ For local development convenience (Stages 2C–11), OBSIDIAN AI supports direct 
 ## Stage 10 — Business Impact Intelligence, Operational Analytics, Audit & Reporting
 - **Analytics & Reporting:** Centralized operational KPIs, infrastructure reliability, incident intelligence, recovery effectiveness, overlapping-interval business impact analysis, chronological incident timelines, `fpdf2` PDF reports, and formula-safe CSV exports under `/api/v1/analytics/*`, `/client/reports`, and `/admin/analytics`.
 - **Metric Definitions:** See [`docs/ANALYTICS_METRIC_DEFINITIONS.md`](docs/ANALYTICS_METRIC_DEFINITIONS.md).
+
+
+## Stage 11 — System Integration, Verification & Performance
+- **System Verification Docs:** [`docs/SYSTEM_TEST_MATRIX.md`](docs/SYSTEM_TEST_MATRIX.md), [`docs/STAGE_11_DEFECT_REGISTER.md`](docs/STAGE_11_DEFECT_REGISTER.md), [`docs/PERFORMANCE_BASELINE.md`](docs/PERFORMANCE_BASELINE.md), [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
+- **Verified Baseline:** **33/33** OBSIDIAN backend tests, **14/14** OBSIDIAN frontend tests, **2/2** NOVA STORE tests (**49/49** total), TypeScript, ESLint, Vite build, and Playwright browser checks passing.

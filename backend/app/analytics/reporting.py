@@ -70,8 +70,8 @@ def build_incident_timeline(db: Session, incident: Incident) -> list[dict[str, A
             {
                 "timestamp": inv.created_at.isoformat(),
                 "category": "investigation",
-                "actor_type": "ai_assisted" if inv.model_name else "system",
-                "actor_id": inv.model_name or "deterministic_engine",
+                "actor_type": "ai_assisted" if inv.ai_model else "system",
+                "actor_id": inv.ai_model or "deterministic_engine",
                 "outcome": inv.investigation_status,
                 "title": f"Investigation revision {inv.revision} ({inv.investigation_status})",
                 "explanation": inv.probable_root_cause or inv.summary or "Investigation queued",
@@ -240,7 +240,7 @@ def build_incident_report(db: Session, incident: Incident) -> dict[str, Any]:
         )
     )
 
-    summary_source = "ai_assisted" if (inv and inv.model_name) else "rule_based"
+    summary_source = "ai_assisted" if (inv and inv.ai_model) else "rule_based"
     if is_resolved and ver and ver.verification_status == VerificationStatus.VERIFIED.value:
         exec_summary = (
             f"Incident {incident.incident_number} ({incident.category}) on {svc.name if svc else 'service'} "
@@ -280,11 +280,11 @@ def build_incident_report(db: Session, incident: Incident) -> dict[str, Any]:
         ],
         "investigation_findings": inv.summary if inv else "Not available",
         "root_cause_hypothesis": (
-            f"{inv.probable_root_cause} (confidence {inv.confidence_score}/100)"
+            f"{inv.probable_root_cause} (evidence support {inv.evidence_support_score}/100)"
             if inv and inv.probable_root_cause
             else "Not available"
         ),
-        "blast_radius": (inv.blast_radius_json if inv and hasattr(inv, "blast_radius_json") else None) or "See dependency topology",
+        "blast_radius": (inv.blast_radius_snapshot if inv and inv.blast_radius_snapshot else None) or "See dependency topology",
         "business_impact": impact,
         "recovery_strategy": f"{runbook.name} v{runbook.version}" if runbook else "Not available",
         "what_if_assessment": (plan.plan_data or {}).get("what_if_simulation") if plan else "Not available",
