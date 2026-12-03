@@ -5,10 +5,6 @@ export function loginRequest(email: string, password: string): Promise<LoginResp
   return apiPost<LoginResponseData>('/v1/auth/login', { email, password });
 }
 
-export function enterDevWorkspaceRequest(workspace: 'admin' | 'client'): Promise<LoginResponseData> {
-  return apiPost<LoginResponseData>('/v1/auth/dev-session', { workspace });
-}
-
 export function logoutRequest(): Promise<{ logged_out: boolean }> {
   return apiPost<{ logged_out: boolean }>('/v1/auth/logout');
 }

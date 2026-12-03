@@ -113,3 +113,11 @@
 - **Verified Live Stack & Browser UI:** Verified all 6 components (`:5173`, `:5000`, `:5433`, `:5174`, `:8000`, `:8001` + worker), all 10 Failure Simulator scenarios (A–J), and Playwright (`msedge`) desktop + mobile UI rendering with 0 `5xx` errors.
 - **Automated Regression Suite:** **33/33** Backend Pytest + **14/14** Frontend Vitest + **2/2** NOVA STORE Pytest (**49/49** total), `typecheck`, `lint`, `vite build`, `dev:check`, `backend:check`, and `demo:check` all passing.
 - **Remaining Configuration Blockers:** External LLM (`LLM_ENABLED=False`) and external SMTP (`SMTP_HOST` unset) remain blocked by local configuration; Development Access Mode remains active until Stage 12.
+
+
+## Stage 12 Completed (Final Authentication, Security Hardening, Deployment Readiness & Jury Preparation)
+
+- **Mandatory Authentication:** Permanently removed `POST /api/v1/auth/dev-session`, `DevWorkspaceSelectPage`, and frontend dev-access switches; `is_dev_access_active()` always returns `False` even if `DEV_ACCESS_ENABLED=true`.
+- **Authenticated Bootstrap & Readiness:** Added `npm run readiness:check` (`app.cli.readiness_check`), updated `E:\DEMO TEST - [NOVA STORE]\scripts\bootstrap_obsidian_connection.py` to authenticate via `POST /api/v1/auth/login`, and verified `app.cli.bootstrap_admin`.
+- **Verified:** `npm run readiness:check`, **34/34** Backend Pytest (including `test_stage12_final_auth_security.py`), **14/14** Frontend Vitest, **2/2** NOVA STORE Pytest (**50/50** total), `typecheck`, `lint` (`0` errors/warnings), both production builds (`vite build`), `npm audit --omit=dev` (`0` vulnerabilities), and live Playwright (`msedge`) authentication/RBAC verification (`0` `5xx` errors).
+- **Overall Acceptance Status:** **Ready for Jury Demonstration; Pending Final External LLM & SMTP Configuration.**

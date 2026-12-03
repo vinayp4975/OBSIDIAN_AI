@@ -157,3 +157,8 @@ For local development convenience (Stages 2C–11), OBSIDIAN AI supports direct 
 ## Stage 11 — System Integration, Verification & Performance
 - **System Verification Docs:** [`docs/SYSTEM_TEST_MATRIX.md`](docs/SYSTEM_TEST_MATRIX.md), [`docs/STAGE_11_DEFECT_REGISTER.md`](docs/STAGE_11_DEFECT_REGISTER.md), [`docs/PERFORMANCE_BASELINE.md`](docs/PERFORMANCE_BASELINE.md), [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 - **Verified Baseline:** **33/33** OBSIDIAN backend tests, **14/14** OBSIDIAN frontend tests, **2/2** NOVA STORE tests (**49/49** total), TypeScript, ESLint, Vite build, and Playwright browser checks passing.
+
+
+## Stage 12 — Mandatory Authentication, Security & Deployment Readiness
+- **Mandatory Authentication:** Direct development-session bypass (`POST /api/v1/auth/dev-session`) is permanently removed; `npm run readiness:check` verifies PostgreSQL, migrations, and mandatory auth.
+- **Guides:** [`docs/INSTALLATION_GUIDE.md`](docs/INSTALLATION_GUIDE.md), [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md), [`docs/SECURITY_ARCHITECTURE.md`](docs/SECURITY_ARCHITECTURE.md), [`docs/JURY_DEMO_SCRIPT.md`](docs/JURY_DEMO_SCRIPT.md), [`docs/TROUBLESHOOTING_GUIDE.md`](docs/TROUBLESHOOTING_GUIDE.md), [`docs/FINAL_READINESS_CHECKLIST.md`](docs/FINAL_READINESS_CHECKLIST.md).

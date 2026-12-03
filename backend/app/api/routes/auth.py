@@ -228,64 +228,6 @@ def login(
     )
 
 
-@router.post("/dev-session")
-def create_dev_session(
-    payload: DevSessionRequest,
-    request: Request,
-    db: Session = Depends(get_db),
-):
-    settings = get_settings()
-    if not settings.is_dev_access_active():
-        raise AppError("Development access is disabled", status_code=404, code="NOT_FOUND")
-
-    if not _is_loopback_request(request):
-        raise AppError(
-            "Development access is restricted to local loopback interfaces",
-            status_code=403,
-            code="FORBIDDEN",
-        )
-
-    expected_role = UserRole.PROJECT_ADMIN.value if payload.workspace == "admin" else UserRole.CLIENT_ADMIN.value
-    target_email = normalize_email(
-        settings.dev_admin_email if payload.workspace == "admin" else settings.dev_client_email
-    )
-
-    try:
-        user = db.scalar(select(User).where(User.email == target_email))
-        if user is None or not user.is_active or user.role != expected_role:
-            raise AppError(
-                "Development workspace account is not configured. Run npm run db:seed.",
-                status_code=409,
-                code="DEV_ACCOUNTS_NOT_CONFIGURED",
-            )
-
-        orgs = _load_user_organizations(db, user)
-        if payload.workspace == "client":
-            if not any(org.org_key == settings.dev_org_key for org in orgs) and not orgs:
-                raise AppError(
-                    "Development test organization membership is not configured. Run npm run db:seed.",
-                    status_code=409,
-                    code="DEV_ACCOUNTS_NOT_CONFIGURED",
-                )
-            # Ensure isolated dev-sandbox-org is deterministically ordered first
-            orgs = sorted(orgs, key=lambda o: (0 if o.org_key == settings.dev_org_key else 1, o.name))
-
-        return _issue_session_response(
-            db=db,
-            user=user,
-            orgs=orgs,
-            request=request,
-            action="auth.dev_login_success",
-            event_data={"role": user.role, "workspace": payload.workspace, "dev_access": True},
-        )
-    except OperationalError as exc:
-        raise AppError(
-            "PostgreSQL database is unavailable. Run npm run db:start.",
-            status_code=503,
-            code="DATABASE_UNAVAILABLE",
-        ) from exc
-
-
 @router.post("/logout")
 def logout(
     request: Request,

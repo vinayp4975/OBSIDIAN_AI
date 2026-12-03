@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { setApiCsrfToken, setUnauthorizedHandler } from '../services/apiClient';
 import {
-  enterDevWorkspaceRequest,
   fetchCsrfToken,
   fetchCurrentUser,
   loginRequest,
@@ -15,15 +14,12 @@ export interface AuthContextValue {
   organizations: OrganizationBrief[];
   activeOrgId: string | null;
   setActiveOrgId: (orgId: string) => void;
-  devAccessEnabled: boolean;
   backendAvailable: boolean;
   databaseStatus: 'healthy' | 'unhealthy' | 'unknown';
   authError: string | null;
-  loggedOutManually: boolean;
   initializing: boolean;
   sessionExpired: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
-  enterDevWorkspace: (workspace: 'admin' | 'client') => Promise<AuthUser>;
   logout: () => Promise<void>;
   clearSessionExpired: () => void;
   retryAuthInit: () => Promise<void>;
@@ -35,11 +31,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [organizations, setOrganizations] = useState<OrganizationBrief[]>([]);
   const [activeOrgId, setActiveOrgIdState] = useState<string | null>(null);
-  const [devAccessEnabled, setDevAccessEnabled] = useState<boolean>(false);
   const [backendAvailable, setBackendAvailable] = useState<boolean>(true);
   const [databaseStatus, setDatabaseStatus] = useState<'healthy' | 'unhealthy' | 'unknown'>('unknown');
   const [authError, setAuthError] = useState<string | null>(null);
-  const [loggedOutManually, setLoggedOutManually] = useState<boolean>(false);
   const [initializing, setInitializing] = useState<boolean>(true);
   const [sessionExpired, setSessionExpired] = useState<boolean>(false);
   const switchingRef = useRef<boolean>(false);
@@ -85,7 +79,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setBackendAvailable(true);
       const dbStat = sys.database?.status === 'healthy' ? 'healthy' : 'unhealthy';
       setDatabaseStatus(dbStat);
-      setDevAccessEnabled(Boolean(sys.devAccessEnabled));
       if (dbStat !== 'healthy') {
         setAuthError(sys.database?.message || 'PostgreSQL database is unavailable.');
       } else {
@@ -94,7 +87,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } else {
       setBackendAvailable(false);
       setDatabaseStatus('unknown');
-      setDevAccessEnabled(false);
       setAuthError('OBSIDIAN AI backend is unreachable on port 5000.');
     }
 
@@ -132,7 +124,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string): Promise<AuthUser> => {
     const res = await loginRequest(email, password);
-    setLoggedOutManually(false);
     setBackendAvailable(true);
     setDatabaseStatus('healthy');
     setAuthError(null);
@@ -144,27 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }, []);
 
-  const enterDevWorkspace = useCallback(async (workspace: 'admin' | 'client'): Promise<AuthUser> => {
-    switchingRef.current = true;
-    try {
-      const res = await enterDevWorkspaceRequest(workspace);
-      setLoggedOutManually(false);
-      setBackendAvailable(true);
-      setDatabaseStatus('healthy');
-      setAuthError(null);
-      setUser(res.user);
-      setOrganizations(res.organizations);
-      setActiveOrgIdState(res.organizations[0]?.id ?? null);
-      setApiCsrfToken(res.csrf_token);
-      setSessionExpired(false);
-      return res.user;
-    } finally {
-      switchingRef.current = false;
-    }
-  }, []);
-
   const logout = useCallback(async () => {
-    setLoggedOutManually(true);
     try {
       await logoutRequest();
     } finally {
@@ -183,15 +154,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         organizations,
         activeOrgId,
         setActiveOrgId,
-        devAccessEnabled,
         backendAvailable,
         databaseStatus,
         authError,
-        loggedOutManually,
         initializing,
         sessionExpired,
         login,
-        enterDevWorkspace,
         logout,
         clearSessionExpired,
         retryAuthInit: initSession,

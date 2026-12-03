@@ -328,24 +328,18 @@ def test_dev_access_policy_and_session_isolation(db_session: Session, monkeypatc
 
     try:
         with _make_client(db_session) as client:
-            assert client.get("/api/v1/system/status").json()["data"]["devAccessEnabled"] is True
+            # Stage 12: DEV_ACCESS_ENABLED=true cannot re-enable unauthenticated dev-session
+            assert client.get("/api/v1/system/status").json()["data"]["devAccessEnabled"] is False
+            assert client.post("/api/v1/auth/dev-session", json={"workspace": "admin"}).status_code in (404, 405)
+            assert client.post("/api/v1/auth/dev-session", json={"workspace": "client"}).status_code in (404, 405)
 
-            # Non-loopback origin rejected
-            non_local = client.post(
-                "/api/v1/auth/dev-session",
-                json={"workspace": "admin"},
-                headers={"Origin": "https://evil.example.com"},
-            )
-            assert non_local.status_code == 403
-
-            # Admin dev session works with HTTP-only cookie + CSRF
-            admin_res = client.post("/api/v1/auth/dev-session", json={"workspace": "admin"})
+            # Genuine login works with HTTP-only cookie + CSRF and enforces org isolation
+            admin_res = client.post("/api/v1/auth/login", json={"email": dev_admin_email, "password": "DevPass123!"})
             assert admin_res.status_code == 200
             assert admin_res.json()["data"]["user"]["role"] == "PROJECT_ADMIN"
             assert client.get("/api/v1/auth/me").json()["data"]["user"]["email"] == dev_admin_email
 
-            # Switch to client dev session -> enforces org isolation
-            client_res = client.post("/api/v1/auth/dev-session", json={"workspace": "client"})
+            client_res = client.post("/api/v1/auth/login", json={"email": dev_client_email, "password": "DevPass123!"})
             assert client_res.status_code == 200
             assert client_res.json()["data"]["user"]["role"] == "CLIENT_ADMIN"
             assert client.get("/api/v1/organizations").status_code == 403

@@ -190,11 +190,8 @@ class Settings(BaseSettings):
         return {h.strip().lower() for h in self.monitoring_allowed_hosts.split(",") if h.strip()}
 
     def is_dev_access_active(self) -> bool:
-        if self.app_env != "development" or not self.dev_access_enabled:
-            return False
-        parsed = urlparse(self.frontend_origin)
-        hostname = (parsed.hostname or "").lower()
-        return hostname in {"localhost", "127.0.0.1", "::1"}
+        """Stage 12: Direct unauthenticated development sessions are permanently disabled."""
+        return False
 
     def get_email_configuration_status(self) -> dict[str, object]:
         configured = bool(self.smtp_enabled and self.smtp_host and self.smtp_from_email)

@@ -58,3 +58,7 @@
 
 ## Stage 11 — Completed
 - Completed full-stack integration verification, PostgreSQL persistence fix, live A–J scenario validation, Playwright interactive browser verification, performance baseline, and 8 P1 defect resolutions (`33/33` Pytest, `14/14` Vitest, `2/2` NOVA STORE tests).
+
+
+## Stage 12 — Completed
+- Enforced mandatory authentication, removed direct dev-session shortcuts, added `npm run readiness:check`, updated NOVA STORE bootstrap to genuine login, verified `50/50` automated tests + live Playwright auth, and prepared deployment & jury guides.

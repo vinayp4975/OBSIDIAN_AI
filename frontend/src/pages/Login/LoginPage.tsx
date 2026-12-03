@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { ApiClientError } from '../../services/apiClient';
 
 export function LoginPage() {
-  const { user, initializing, sessionExpired, login, clearSessionExpired } = useAuth();
+  const { user, initializing, sessionExpired, backendAvailable, databaseStatus, authError, retryAuthInit, login, clearSessionExpired } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -63,11 +63,29 @@ export function LoginPage() {
             <Shield className="h-6 w-6" aria-hidden="true" />
           </div>
           <h1 className="mt-4 text-xl font-semibold tracking-tight text-[#111827]">OBSIDIAN AI</h1>
-          <p className="mt-1 text-xs font-medium uppercase tracking-widest text-[#7C3AED]">
-            Incident to Resolution
+          <p className="mt-1 text-[11px] font-medium uppercase tracking-widest text-[#7C3AED]">
+            FROM INCIDENT DETECTION TO VERIFIED RESOLUTION.
           </p>
           <p className="mt-2 text-sm text-[#64748B]">Sign in to your workspace.</p>
         </div>
+
+        {!backendAvailable || databaseStatus === 'unhealthy' ? (
+          <div
+            role="alert"
+            className="mt-5 rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 px-4 py-3 text-xs text-[#B91C1C]"
+          >
+            <p className="font-medium">
+              {authError || 'Backend or PostgreSQL database is currently unavailable.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => void retryAuthInit()}
+              className="mt-2 font-semibold underline hover:text-[#991B1B]"
+            >
+              Retry Connection
+            </button>
+          </div>
+        ) : null}
 
         {sessionExpired ? (
           <div

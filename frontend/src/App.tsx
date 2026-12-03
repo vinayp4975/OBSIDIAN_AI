@@ -23,12 +23,11 @@ import { ClientOverviewPage } from './pages/Client/ClientOverviewPage';
 import { ClientRecoveryPage } from './pages/Client/ClientRecoveryPage';
 import { ClientReportsPage } from './pages/Client/ClientReportsPage';
 import { ClientSettingsPage } from './pages/Client/ClientSettingsPage';
-import { DevWorkspaceSelectPage } from './pages/Dev/DevWorkspaceSelectPage';
 import { LoginPage } from './pages/Login/LoginPage';
 import { OverviewPage } from './pages/Overview/OverviewPage';
 
 function RootRoute() {
-  const { user, initializing, devAccessEnabled, backendAvailable, databaseStatus, authError, retryAuthInit } = useAuth();
+  const { user, initializing, backendAvailable, databaseStatus, authError, retryAuthInit } = useAuth();
   if (initializing) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F7F7FB] text-sm text-[#64748B]">
@@ -56,9 +55,6 @@ function RootRoute() {
         </div>
       </div>
     );
-  }
-  if (devAccessEnabled) {
-    return <DevWorkspaceSelectPage />;
   }
   if (!user) {
     return <Navigate to="/login" replace />;

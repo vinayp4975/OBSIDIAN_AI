@@ -11,6 +11,7 @@
     "dev:frontend": "npm --workspace=frontend run dev",
     "dev:backend": "cd backend && .\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --port 5000",
     "dev:check": "cd backend && .\\.venv\\Scripts\\python.exe -m app.cli.dev_check",
+    "readiness:check": "cd backend && .\\.venv\\Scripts\\python.exe -m app.cli.readiness_check",
     "build": "npm --workspace=frontend run build",
     "backend:check": "cd backend && .\\.venv\\Scripts\\python.exe -m compileall -q app tests",
     "typecheck": "npm --workspace=frontend run typecheck",

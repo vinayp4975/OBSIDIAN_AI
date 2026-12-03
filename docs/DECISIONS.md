@@ -110,3 +110,8 @@
 ### ADR-020: Detached PostgreSQL Startup & Loopback Proxy Bypass (Stage 11)
 - **Decision:** Launch `pg_ctl.exe start` via `Win32_Process.Create` with bounded `pg_isready` polling in `database/scripts/start-postgres.ps1`, and set `trust_env=False` on internal/client integration `httpx` clients while keeping `trust_env=True` on the external LLM provider adapter.
 - **Rationale:** Prevents temporary terminal job objects from terminating PostgreSQL 18 on shell exit and prevents system `HTTP_PROXY` settings from intercepting `127.0.0.1` loopback integration traffic.
+
+
+### ADR-021: Permanent Removal of Direct Development Access & Mandatory Authentication (Stage 12)
+- **Decision:** Permanently remove `POST /api/v1/auth/dev-session`, `DevWorkspaceSelectPage`, and frontend workspace-switch shortcuts, and hardcode `Settings.is_dev_access_active()` to `False` so setting an obsolete `DEV_ACCESS_ENABLED=true` cannot restore unauthenticated privileged access.
+- **Rationale:** Ensures every workspace and API boundary enforces genuine Argon2id + HTTP-only cookie + CSRF + RBAC + organization-membership authentication prior to hackathon demonstration and deployment.
