@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/main.tsx"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/main.tsx","./src/controlpanel/controlpanel.tsx","./src/controlpanel/api.ts","./src/controlpanel/types.ts","./src/payment/paymentcheckoutmodal.tsx","./src/payment/paymenthistoryview.tsx","./src/payment/historystorage.ts","./src/payment/simulator.ts","./src/payment/types.ts","./src/payment/validation.ts"],"version":"5.9.3"}

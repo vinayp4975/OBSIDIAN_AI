@@ -13,6 +13,11 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { PaymentCheckoutModal } from './payment/PaymentCheckoutModal';
+import { PaymentHistoryView } from './payment/PaymentHistoryView';
+import { clearPaymentHistory, loadPaymentHistory } from './payment/historyStorage';
+import type { CreatedOrderResult, PaymentTransaction } from './payment/types';
+import { validateCustomerDetails } from './payment/validation';
 
 interface Product {
   id: string;
@@ -56,8 +61,11 @@ interface StoreStatus {
 
 const CATEGORIES = ['All', 'Electronics', 'Desk accessories', 'Lifestyle accessories', 'Home products'];
 
+const USD_TO_INR_RATE = 84;
+
 function formatUsd(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  const inr = Math.round((cents / 100) * USD_TO_INR_RATE);
+  return `₹${inr.toLocaleString('en-IN')}`;
 }
 
 function ProductIllustration({ category, accent }: { category: string; accent: string }) {
@@ -79,7 +87,7 @@ function ProductIllustration({ category, accent }: { category: string; accent: s
 }
 
 export default function App() {
-  const [view, setView] = useState<'store' | 'orders'>('store');
+  const [view, setView] = useState<'store' | 'orders' | 'payments'>('store');
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -93,8 +101,11 @@ export default function App() {
   const [customerName, setCustomerName] = useState('Alex Rivera (Demo)');
   const [customerEmail, setCustomerEmail] = useState('alex.demo@novastore.example');
   const [shippingCity, setShippingCity] = useState('San Francisco');
-  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const [orderSubmitting] = useState(false);
   const [orderConfirmation, setOrderConfirmation] = useState<string | null>(null);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [deliveryError, setDeliveryError] = useState<string | null>(null);
+  const [paymentHistory, setPaymentHistory] = useState<PaymentTransaction[]>(() => loadPaymentHistory());
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [storeStatus, setStoreStatus] = useState<StoreStatus | null>(null);
@@ -203,40 +214,51 @@ export default function App() {
     );
   };
 
-  const handleCheckoutSubmit = async (e: FormEvent) => {
+  const handleCheckoutSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
-    setOrderSubmitting(true);
-    setApiError(null);
-    try {
-      const resp = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customer_name: customerName,
-          customer_email: customerEmail,
-          shipping_city: shippingCity,
-          items: cart.map((c) => ({ product_id: c.product.id, quantity: c.quantity })),
-        }),
-      });
-      if (!resp.ok) {
-        const errBody = await resp.json().catch(() => ({}));
-        setApiError(errBody?.detail?.message || errBody?.detail || `Order failed (HTTP ${resp.status})`);
-      } else {
-        const created = await resp.json();
-        setOrderConfirmation(created.order_reference);
-        setCart([]);
-        setCheckoutOpen(false);
-        setCartOpen(false);
-        setView('orders');
-        void fetchOrders();
-        void fetchStoreData();
-      }
-    } catch {
-      setApiError('Network error submitting demo order.');
-    } finally {
-      setOrderSubmitting(false);
+    const validation = validateCustomerDetails({
+      customerName,
+      customerEmail,
+      shippingCity,
+    });
+    if (!validation.valid) {
+      const firstError = Object.values(validation.errors)[0] || 'Please enter valid delivery details.';
+      setDeliveryError(firstError);
+      return;
     }
+    setDeliveryError(null);
+    setPaymentModalOpen(true);
+  };
+
+  const placeOrderViaApi = async (): Promise<CreatedOrderResult> => {
+    const resp = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_name: customerName,
+        customer_email: customerEmail,
+        shipping_city: shippingCity,
+        items: cart.map((c) => ({ product_id: c.product.id, quantity: c.quantity })),
+      }),
+    });
+    if (!resp.ok) {
+      const errBody = await resp.json().catch(() => ({}));
+      const message = errBody?.detail?.message || errBody?.detail || `Order failed (HTTP ${resp.status})`;
+      setApiError(message);
+      throw new Error(message);
+    }
+    setApiError(null);
+    return (await resp.json()) as CreatedOrderResult;
+  };
+
+  const handleOrderConfirmed = (created: CreatedOrderResult, txn: PaymentTransaction) => {
+    setOrderConfirmation(`${created.order_reference} (Payment ${txn.transactionId})`);
+    setCart([]);
+    setCheckoutOpen(false);
+    setCartOpen(false);
+    void fetchOrders();
+    void fetchStoreData();
   };
 
   const featuredProducts = useMemo(() => products.filter((p) => p.is_featured).slice(0, 4), [products]);
@@ -265,8 +287,14 @@ export default function App() {
   return (
     <div className="min-h-screen bg-neutral-50 text-zinc-900">
       {/* Top Demonstration Notice */}
-      <div className="border-b border-zinc-200 bg-zinc-900 px-4 py-1.5 text-center text-xs text-zinc-300">
-        NOVA STORE Independent Customer Application · Demonstration Catalogue & Synthetic Test Orders Only (No Real Payments)
+      <div className="flex items-center justify-center gap-3 border-b border-zinc-200 bg-zinc-900 px-4 py-1.5 text-center text-xs text-zinc-300">
+        <span>NOVA STORE Independent Customer Application · Demonstration Catalogue &amp; Synthetic Test Orders Only (No Real Payments)</span>
+        <a
+          href="/controlpanel"
+          className="text-[11px] text-zinc-500 underline-offset-2 transition hover:text-zinc-300 hover:underline"
+        >
+          Operator Console
+        </a>
       </div>
 
       {/* Navigation */}
@@ -300,6 +328,13 @@ export default function App() {
                 className={view === 'orders' ? 'text-zinc-900' : 'text-zinc-500 hover:text-zinc-900'}
               >
                 Demo Orders
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('payments')}
+                className={view === 'payments' ? 'text-zinc-900' : 'text-zinc-500 hover:text-zinc-900'}
+              >
+                Payment History
               </button>
             </nav>
           </div>
@@ -356,7 +391,12 @@ export default function App() {
           </div>
         )}
 
-        {view === 'orders' ? (
+        {view === 'payments' ? (
+          <PaymentHistoryView
+            transactions={paymentHistory}
+            onClearHistory={() => setPaymentHistory(clearPaymentHistory())}
+          />
+        ) : view === 'orders' ? (
           <section>
             <div className="mb-6 flex items-center justify-between">
               <div>
@@ -642,6 +682,11 @@ export default function App() {
                       className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm"
                     />
                   </div>
+                  {deliveryError && (
+                    <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                      {deliveryError}
+                    </p>
+                  )}
                 </form>
               ) : (
                 <div className="space-y-4">
@@ -702,7 +747,7 @@ export default function App() {
                       disabled={orderSubmitting}
                       className="flex-1 rounded-full bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
                     >
-                      {orderSubmitting ? 'Placing Demo Order...' : 'Place Demo Order'}
+                      Continue to Payment
                     </button>
                   </div>
                 ) : (
@@ -719,6 +764,31 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <PaymentCheckoutModal
+        isOpen={paymentModalOpen}
+        items={cart.map((c) => ({
+          productId: c.product.id,
+          name: c.product.name,
+          priceCents: c.product.price_cents,
+          quantity: c.quantity,
+        }))}
+        subtotalCents={cartSubtotal}
+        customer={{ customerName, customerEmail, shippingCity }}
+        onBackToDelivery={() => setPaymentModalOpen(false)}
+        onClose={() => setPaymentModalOpen(false)}
+        onPlaceOrder={placeOrderViaApi}
+        onTransactionRecorded={() => setPaymentHistory(loadPaymentHistory())}
+        onOrderConfirmed={handleOrderConfirmed}
+        onViewOrders={() => {
+          setPaymentModalOpen(false);
+          setView('orders');
+        }}
+        onViewPaymentHistory={() => {
+          setPaymentModalOpen(false);
+          setView('payments');
+        }}
+      />
     </div>
   );
 }

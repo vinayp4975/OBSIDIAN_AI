@@ -18,6 +18,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from app.config import get_nova_settings
+from app.control_center import (
+    check_control_center_faults,
+    router as control_center_router,
+    shutdown_cleanup,
+)
 from app.database import Base, get_db, get_engine, get_session_factory
 from app.models import Order, OrderItem, Product, SandboxState, TelemetryCounters, WorkerHeartbeat
 from app.seed import seed_nova_store
@@ -31,9 +36,11 @@ async def lifespan(_app: FastAPI):
     with factory() as db:
         seed_nova_store(db)
     yield
+    shutdown_cleanup()
 
 
 app = FastAPI(title="NOVA STORE Application API", version="1.0.0", lifespan=lifespan)
+app.include_router(control_center_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -167,6 +174,7 @@ async def list_products(
     db: Session = Depends(get_db),
 ):
     await _enforce_api_runtime_state(db)
+    check_control_center_faults(db, endpoint="products")
     stmt = select(Product).order_by(Product.is_featured.desc(), Product.name.asc())
     if category and category.lower() != "all":
         stmt = stmt.where(Product.category == category)
@@ -226,6 +234,7 @@ async def get_product(slug: str, db: Session = Depends(get_db)):
 @app.post("/api/orders", status_code=201)
 async def create_order(payload: CreateOrderRequest, db: Session = Depends(get_db)):
     await _enforce_api_runtime_state(db)
+    check_control_center_faults(db, endpoint="orders")
     subtotal = 0
     order_items: list[OrderItem] = []
 
