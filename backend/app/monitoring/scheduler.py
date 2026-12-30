@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.config.settings import get_settings
 from app.database.session import get_engine, get_session_factory
 from app.detection.detection_engine import evaluate_detection_rules
+from app.models.integrations import InfrastructureConnection
 from app.models.monitoring import MonitoringConfiguration
 from app.models.service import Service
 from app.monitoring.collectors.base import CollectorObservation
@@ -199,6 +200,25 @@ class MonitoringScheduler:
                 self._active_monitored_services = len(rows)
                 semaphore = asyncio.Semaphore(settings.monitoring_max_concurrent_checks)
 
+                # Preload outbound bearer tokens synchronously before async fan-out
+                bearer_tokens: dict[uuid.UUID, str] = {}
+                for svc, cfg in rows:
+                    if cfg.collector_type == "http":
+                        conn_id = (svc.metadata_json or {}).get("connection_id")
+                        conn = db.get(InfrastructureConnection, conn_id) if conn_id else None
+                        if conn is None and svc.environment_id is not None:
+                            conn = db.scalar(
+                                select(InfrastructureConnection)
+                                .where(
+                                    InfrastructureConnection.environment_id == svc.environment_id,
+                                    InfrastructureConnection.is_active.is_(True),
+                                    InfrastructureConnection.connection_mode == "advanced_connect",
+                                )
+                                .limit(1)
+                            )
+                        if conn and conn.outbound_credential_encrypted:
+                            bearer_tokens[svc.id] = conn.outbound_credential_encrypted
+
                 async def _collect_one(
                     svc: Service,
                     cfg: MonitoringConfiguration,
@@ -212,7 +232,9 @@ class MonitoringScheduler:
                             elif cfg.collector_type == "client_api":
                                 obs = await ClientApiCollector(db).collect(svc, cfg, allowed_hosts)
                             else:
-                                obs = await HttpServiceCollector().collect(svc, cfg, allowed_hosts)
+                                obs = await HttpServiceCollector().collect(
+                                    svc, cfg, allowed_hosts, bearer_token=bearer_tokens.get(svc.id)
+                                )
                             return svc.id, obs, None
                         except Exception as exc:
                             return svc.id, None, f"{type(exc).__name__}: {exc}"

@@ -59,7 +59,11 @@ def list_recovery_queue(
         count_stmt = count_stmt.where(Incident.organization_id.in_(allowed_org_ids))
 
     total = int(db.scalar(count_stmt) or 0)
-    incidents = list(stmt.order_by(desc(Incident.priority_score), desc(Incident.detected_at)).offset(offset).limit(limit).all())
+    incidents = list(
+        db.scalars(
+            stmt.order_by(desc(Incident.priority_score), desc(Incident.detected_at)).offset(offset).limit(limit)
+        ).all()
+    )
 
     items = []
     for inc in incidents:

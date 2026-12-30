@@ -341,29 +341,41 @@ async def confirm_advanced_connection(
             db.add(svc)
             db.flush()
             synced_count += 1
+        else:
+            svc.environment_id = env.id
+            svc.environment = env.environment_key
+            svc.monitoring_status = "active"
+            svc.metadata_json = {
+                **(svc.metadata_json or {}),
+                "external_service_key": ext_key,
+                "connection_id": str(conn.id),
+            }
         svc_by_ext_key[ext_key] = svc
 
         health_ep = item.get("health_endpoint")
         if health_ep and (payload.website_url or payload.integration_api_url):
+            is_nova = manifest.get("application_name") == "NOVA STORE"
+            if is_nova and svc.service_type == "application" and payload.website_url:
+                c_type = "http"
+                t_url = payload.website_url
+                h_ep = "/storefront-health"
+            elif is_nova:
+                c_type = "client_api"
+                t_url = payload.integration_api_url
+                h_ep = "/observations"
+            elif svc.service_type == "worker":
+                c_type = "worker"
+                t_url = payload.integration_api_url
+                h_ep = str(health_ep)
+            else:
+                c_type = "http"
+                t_url = payload.website_url or payload.integration_api_url
+                h_ep = str(health_ep)
+
+            cfg_enabled = bool(item.get("monitoring_enabled", True))
+            grace = 0 if payload.environment_type == "demonstration" else 30
             cfg = db.scalar(select(MonitoringConfiguration).where(MonitoringConfiguration.service_id == svc.id))
             if cfg is None:
-                is_nova = manifest.get("application_name") == "NOVA STORE"
-                if svc.service_type == "worker":
-                    c_type = "worker"
-                    t_url = payload.integration_api_url
-                    h_ep = str(health_ep)
-                elif is_nova and svc.service_type == "application" and payload.website_url:
-                    c_type = "http"
-                    t_url = payload.website_url
-                    h_ep = "/storefront-health"
-                elif is_nova:
-                    c_type = "client_api"
-                    t_url = payload.integration_api_url
-                    h_ep = "/observations"
-                else:
-                    c_type = "http"
-                    t_url = payload.website_url or payload.integration_api_url
-                    h_ep = str(health_ep)
                 db.add(
                     MonitoringConfiguration(
                         service_id=svc.id,
@@ -372,11 +384,20 @@ async def confirm_advanced_connection(
                         collector_type=c_type,
                         target_url=t_url,
                         health_endpoint=h_ep,
-                        grace_period_seconds=0 if payload.environment_type == "demonstration" else 30,
-                        is_enabled=True,
+                        grace_period_seconds=grace,
+                        is_enabled=cfg_enabled,
                         is_approved=True,
                     )
                 )
+            else:
+                cfg.environment_id = env.id
+                cfg.collector_type = c_type
+                cfg.target_url = t_url
+                cfg.health_endpoint = h_ep
+                cfg.grace_period_seconds = grace
+                cfg.is_enabled = cfg_enabled
+                cfg.is_approved = True
+                cfg.last_error = None
 
     for dep in manifest.get("dependencies", []):
         src = svc_by_ext_key.get(_slugify(str(dep.get("service_key", ""))))

@@ -4,6 +4,7 @@ node_modules/
 
 # Physical database storage, backups, and logs
 /database/data/
+/database/data-pg17/
 /database/backups/
 /database/logs/
 

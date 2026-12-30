@@ -39,12 +39,17 @@ def db_session():
 
 
 @pytest.fixture()
-def client(db_session: Session):
+def client(db_session: Session, monkeypatch):
+    from app.config.settings import get_settings
+
+    monkeypatch.setenv("DEV_ACCESS_ENABLED", "false")
+    get_settings.cache_clear()
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
     with TestClient(app) as tc:
         yield tc
     app.dependency_overrides.clear()
+    get_settings.cache_clear()
 
 
 def test_stage12_final_authentication_regression_matrix(client, db_session):

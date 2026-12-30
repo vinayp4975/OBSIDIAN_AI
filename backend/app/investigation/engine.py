@@ -163,7 +163,7 @@ async def run_investigation(
     investigation.started_at = investigation.started_at or now
     investigation.investigation_status = InvestigationStatus.COLLECTING_EVIDENCE.value
     _append_timeline(investigation, "collecting_evidence", "Collecting bounded evidence, history, and blast radius")
-    db.flush()
+    db.commit()
 
     blast_radius = (
         calculate_blast_radius(
@@ -230,10 +230,10 @@ async def run_investigation(
         )
         return investigation
 
-    # Transition to ANALYZING
+    # Transition to ANALYZING and commit before awaiting the external LLM so no DB row lock is held
     investigation.investigation_status = InvestigationStatus.ANALYZING.value
     _append_timeline(investigation, "llm_request_started", "Submitting structured context to LLM provider")
-    db.flush()
+    db.commit()
 
     client = llm_client or LlmClient()
     try:

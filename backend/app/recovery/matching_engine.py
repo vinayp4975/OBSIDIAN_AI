@@ -104,10 +104,10 @@ def match_runbooks_for_incident(
     if (
         latest_investigation is not None
         and latest_investigation.investigation_status == InvestigationStatus.COMPLETED.value
-        and latest_investigation.llm_provider not in {None, "rule_based_fallback"}
+        and latest_investigation.ai_provider not in {None, "rule_based_fallback"}
     ):
         llm_assisted = True
-        recs = latest_investigation.recommended_strategies or []
+        recs = latest_investigation.recovery_recommendations or []
         if recs and isinstance(recs[0], dict):
             llm_recommended_key = recs[0].get("runbook_key")
 

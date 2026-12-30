@@ -1,5 +1,5 @@
 param(
-  [string]$PgBin = $(if ($env:OBSIDIAN_PG_BIN) { $env:OBSIDIAN_PG_BIN } else { "C:\Program Files\PostgreSQL\18\bin" }),
+  [string]$PgBin = $(if ($env:OBSIDIAN_PG_BIN) { $env:OBSIDIAN_PG_BIN } elseif (Test-Path "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe") { "C:\Program Files\PostgreSQL\18\bin" } elseif (Test-Path "C:\Program Files\PostgreSQL\17\bin\pg_dump.exe") { "C:\Program Files\PostgreSQL\17\bin" } else { "C:\Program Files\PostgreSQL\18\bin" }),
   [string]$EnvFile = $(Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) "backend\.env"),
   [string]$BackupDir = $(Join-Path (Split-Path -Parent $PSScriptRoot) "backups")
 )

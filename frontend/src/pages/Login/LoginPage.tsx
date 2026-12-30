@@ -5,7 +5,19 @@ import { useAuth } from '../../context/AuthContext';
 import { ApiClientError } from '../../services/apiClient';
 
 export function LoginPage() {
-  const { user, initializing, sessionExpired, backendAvailable, databaseStatus, authError, retryAuthInit, login, clearSessionExpired } = useAuth();
+  const {
+    user,
+    initializing,
+    sessionExpired,
+    backendAvailable,
+    databaseStatus,
+    authError,
+    devAccessEnabled,
+    enterDevWorkspace,
+    retryAuthInit,
+    login,
+    clearSessionExpired,
+  } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -15,12 +27,29 @@ export function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!initializing && user) {
+    if (initializing) return;
+    if (user) {
       navigate(user.role === 'PROJECT_ADMIN' ? '/admin/overview' : '/client/overview', {
         replace: true,
       });
+      return;
     }
-  }, [user, initializing, navigate]);
+    if (devAccessEnabled && backendAvailable && databaseStatus === 'healthy') {
+      void enterDevWorkspace('admin').then((devUser) => {
+        navigate(devUser.role === 'PROJECT_ADMIN' ? '/admin/overview' : '/client/overview', {
+          replace: true,
+        });
+      });
+    }
+  }, [user, initializing, devAccessEnabled, backendAvailable, databaseStatus, enterDevWorkspace, navigate]);
+
+  if (devAccessEnabled && backendAvailable && databaseStatus === 'healthy') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F7FB] text-sm text-[#64748B]">
+        Entering development workspace...
+      </div>
+    );
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

@@ -288,7 +288,7 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
     });
   });
 
-  it('enforces mandatory authentication on / and ignores stale devAccessEnabled flags', async () => {
+  it('enforces mandatory authentication in production and ignores stale devAccessEnabled flags', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
@@ -302,7 +302,7 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
               data: {
                 application: 'OBSIDIAN AI',
                 version: '0.1.0',
-                environment: 'development',
+                environment: 'production',
                 backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
                 database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
                 aiProvider: { status: 'unconfigured', provider: null, model: null },
@@ -331,6 +331,99 @@ describe('OBSIDIAN AI Stage 2A Auth & Workspace Routing', () => {
     });
     expect(screen.getByText('FROM INCIDENT DETECTION TO VERIFIED RESOLUTION.')).toBeInTheDocument();
     expect(screen.queryByText('Select your development workspace.')).not.toBeInTheDocument();
+  });
+
+  it('bypasses login on /login when development access mode is active', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/v1/system/status')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                application: 'OBSIDIAN AI',
+                version: '0.1.0',
+                environment: 'development',
+                backend: { status: 'healthy', service: 'obsidian-backend', uptimeSeconds: 10 },
+                database: { status: 'healthy', provider: 'postgresql', latencyMs: 2, message: 'OK' },
+                aiProvider: { status: 'unconfigured', provider: null, model: null },
+                targetEnvironment: { status: 'unconfigured', configured: false },
+                devAccessEnabled: true,
+                timestamp: new Date().toISOString(),
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/me') || url.includes('/v1/auth/dev-session')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                user: {
+                  id: 'dev-admin-id',
+                  email: 'dev-admin@obsidian.local',
+                  display_name: 'Dev Project Admin',
+                  role: 'PROJECT_ADMIN',
+                  is_active: true,
+                  last_login_at: null,
+                  created_at: new Date().toISOString(),
+                },
+                organizations: [],
+                csrf_token: 'dev-csrf',
+              },
+            }),
+          };
+        }
+        if (url.includes('/v1/auth/csrf')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { csrf_token: 'dev-csrf' } }) };
+        }
+        if (url.includes('/v1/topology')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { services: [], dependencies: [] } }) };
+        }
+        if (url.includes('/v1/dashboard/summary')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: {
+                active_clients: 1,
+                total_services: 0,
+                total_incidents: 0,
+                active_incidents: 0,
+                critical_active_incidents: 0,
+                verified_resolved_incidents: 0,
+                seed_services_count: 0,
+                seed_incidents_count: 0,
+                service_health_distribution: { unknown: 0, healthy: 0, degraded: 0, unhealthy: 0, unreachable: 0 },
+                severity_breakdown: { critical: 0, high: 0, medium: 0, low: 0 },
+                incident_trend_7d: [],
+                recovery_stats: { executed: 0, successful: 0, escalated: 0 },
+                recent_incidents: [],
+                mttr_seconds: null,
+                automation_success_rate: null,
+                ai_accuracy: null,
+                metrics_status: 'awaiting_telemetry',
+              },
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ success: true, data: { items: [], unread_count: 0 } }) };
+      }),
+    );
+
+    renderWithAuth(['/login']);
+
+    await waitFor(() => {
+      expect(screen.queryByText('Sign in to your workspace.')).not.toBeInTheDocument();
+      expect(screen.getByText('Platform Administration')).toBeInTheDocument();
+    });
   });
 
   it('displays Monitoring active status when monitoring status is fresh with monitored services', async () => {

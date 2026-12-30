@@ -336,6 +336,10 @@ export function InvestigationWorkspaceShared({
                     <div className="rounded-xl border border-dashed border-[#E5E7EB] p-6 text-center text-[#64748B]">
                       Click <strong>Run Investigation</strong> to analyze collected evidence, historical matches, and dependency impact.
                     </div>
+                  ) : ['collecting_evidence', 'analyzing', 'validating', 'in_progress'].includes(latest.investigation_status) ? (
+                    <div className="rounded-xl border border-[#7C3AED]/20 bg-[#F0E9FF]/25 p-6 text-center text-[#5B21B6]">
+                      Investigation in progress ({latest.investigation_status.replace(/_/g, ' ')})...
+                    </div>
                   ) : latest.investigation_status === 'insufficient_evidence' ? (
                     <div className="rounded-xl border border-[#F59E0B]/30 bg-[#FFFBEB] p-4 text-[#92400E]">
                       <div className="font-semibold">Insufficient Diagnostic Evidence</div>

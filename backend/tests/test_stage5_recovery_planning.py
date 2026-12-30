@@ -379,3 +379,112 @@ def test_stage5_runbook_library_rbac_and_12_controlled_scenarios(client: TestCli
     )
     assert toggle_res.status_code == 200
     assert toggle_res.json()["data"]["is_enabled"] is False
+
+
+def test_list_recovery_plans_queue_auth_isolation_and_serialization(client: TestClient, db_session: Session):
+    import uuid
+
+    org_a = Organization(org_key=f"rp-a-{uuid.uuid4().hex[:6]}", name="Recovery Org A")
+    org_b = Organization(org_key=f"rp-b-{uuid.uuid4().hex[:6]}", name="Recovery Org B")
+    org_empty = Organization(org_key=f"rp-empty-{uuid.uuid4().hex[:6]}", name="Recovery Empty Org")
+    db_session.add_all([org_a, org_b, org_empty])
+    db_session.flush()
+
+    user_a = User(
+        email=f"rp-a-{uuid.uuid4().hex[:6]}@obsidian.local",
+        display_name="Recovery Client A",
+        password_hash=hash_password("Secret123!"),
+        role=UserRole.CLIENT_ADMIN.value,
+        is_active=True,
+    )
+    user_empty = User(
+        email=f"rp-empty-{uuid.uuid4().hex[:6]}@obsidian.local",
+        display_name="Recovery Empty Client",
+        password_hash=hash_password("Secret123!"),
+        role=UserRole.CLIENT_ADMIN.value,
+        is_active=True,
+    )
+    db_session.add_all([user_a, user_empty])
+    db_session.flush()
+    db_session.add_all([
+        OrganizationMembership(user_id=user_a.id, organization_id=org_a.id, is_active=True),
+        OrganizationMembership(user_id=user_empty.id, organization_id=org_empty.id, is_active=True),
+    ])
+
+    env_a = TargetEnvironment(
+        organization_id=org_a.id,
+        environment_key="rp-env-a",
+        name="Env A",
+        environment_type=EnvironmentType.DEMONSTRATION.value,
+        is_active=True,
+    )
+    env_b = TargetEnvironment(
+        organization_id=org_b.id,
+        environment_key="rp-env-b",
+        name="Env B",
+        environment_type=EnvironmentType.DEMONSTRATION.value,
+        is_active=True,
+    )
+    db_session.add_all([env_a, env_b])
+    db_session.flush()
+
+    svc_a = Service(
+        organization_id=org_a.id,
+        environment_id=env_a.id,
+        service_key="rp-svc-a",
+        name="Service A",
+        service_type=ServiceType.API.value,
+        environment=EnvironmentType.DEMONSTRATION.value,
+        criticality=Criticality.HIGH.value,
+        health_status=HealthStatus.UNHEALTHY.value,
+        is_active=True,
+    )
+    svc_b = Service(
+        organization_id=org_b.id,
+        environment_id=env_b.id,
+        service_key="rp-svc-b",
+        name="Service B",
+        service_type=ServiceType.API.value,
+        environment=EnvironmentType.DEMONSTRATION.value,
+        criticality=Criticality.HIGH.value,
+        health_status=HealthStatus.UNHEALTHY.value,
+        is_active=True,
+    )
+    db_session.add_all([svc_a, svc_b])
+    db_session.flush()
+
+    inc_a = _create_incident_with_evidence(db_session, org=org_a, env=env_a, svc=svc_a, inc_num="INC-RP-1", category="http_5xx")
+    _create_incident_with_evidence(db_session, org=org_b, env=env_b, svc=svc_b, inc_num="INC-RP-2", category="http_5xx")
+    db_session.commit()
+
+    # 1. Unauthenticated request rejected (401)
+    assert client.get(f"/api/v1/recovery-plans?organization_id={org_a.id}").status_code == 401
+
+    # 2. Valid organization with evaluated recovery plan
+    csrf_a = _login_user(client, user_a.email, "Secret123!")
+    eval_res = client.post(
+        f"/api/v1/incidents/{inc_a.id}/recovery-plans/evaluate",
+        json={},
+        headers={"X-CSRF-Token": csrf_a},
+    )
+    assert eval_res.status_code == 201
+
+    res_a = client.get(f"/api/v1/recovery-plans?organization_id={org_a.id}")
+    assert res_a.status_code == 200
+    body_a = res_a.json()["data"]
+    assert body_a["total"] == 1
+    assert body_a["items"][0]["incident_number"] == "INC-RP-1"
+    assert body_a["items"][0]["recovery_plan"] is not None
+
+    # 3. Cross-organization access denied (403)
+    assert client.get(f"/api/v1/recovery-plans?organization_id={org_b.id}").status_code == 403
+
+    # 4. Invalid organization UUID rejected (400)
+    assert client.get("/api/v1/recovery-plans?organization_id=not-a-uuid").status_code == 400
+
+    # 5. Valid organization with no recovery plans returns empty list (200)
+    _login_user(client, user_empty.email, "Secret123!")
+    res_empty = client.get(f"/api/v1/recovery-plans?organization_id={org_empty.id}")
+    assert res_empty.status_code == 200
+    assert res_empty.json()["data"]["items"] == []
+    assert res_empty.json()["data"]["total"] == 0

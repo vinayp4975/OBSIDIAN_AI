@@ -27,7 +27,7 @@ import { LoginPage } from './pages/Login/LoginPage';
 import { OverviewPage } from './pages/Overview/OverviewPage';
 
 function RootRoute() {
-  const { user, initializing, backendAvailable, databaseStatus, authError, retryAuthInit } = useAuth();
+  const { user, initializing, backendAvailable, databaseStatus, authError, devAccessEnabled, enterDevWorkspace, retryAuthInit } = useAuth();
   if (initializing) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F7F7FB] text-sm text-[#64748B]">
@@ -57,6 +57,14 @@ function RootRoute() {
     );
   }
   if (!user) {
+    if (devAccessEnabled) {
+      void enterDevWorkspace('admin');
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[#F7F7FB] text-sm text-[#64748B]">
+          Entering development workspace...
+        </div>
+      );
+    }
     return <Navigate to="/login" replace />;
   }
   return <Navigate to={user.role === 'PROJECT_ADMIN' ? '/admin/overview' : '/client/overview'} replace />;
@@ -67,6 +75,8 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<RootRoute />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/operator" element={<Navigate to="/admin/overview" replace />} />
+      <Route path="/operator/*" element={<Navigate to="/admin/overview" replace />} />
 
       {/* Project Admin Workspace */}
       <Route

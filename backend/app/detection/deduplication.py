@@ -6,7 +6,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.detection.priority_engine import compute_priority_score, priority_band_for_score
 from app.detection.severity_engine import assess_severity
-from app.models.enums import EvidenceType, IncidentSource, IncidentStatus
+from app.models.enums import EvidenceType, HealthStatus, IncidentSource, IncidentStatus
+from app.models.execution import HealthCheck
 from app.models.incident import Evidence, Incident, IncidentEvent
 from app.models.service import Service, ServiceDependency
 from app.services.audit_service import record_audit_event
@@ -279,6 +280,7 @@ def _update_existing_incident(
 ) -> Incident:
     prev_severity = incident.severity
     prev_band = priority_band_for_score(incident.priority_score or 0)
+    prev_last_observed_at = incident.last_observed_at or incident.detected_at
 
     incident.occurrence_count = (incident.occurrence_count or 1) + 1
     if incident.first_observed_at is None:
@@ -372,5 +374,61 @@ def _update_existing_incident(
             message=sev_explanation,
             fingerprint=f"severity_escalated:{incident.id}:{new_sev.value}:{new_band}",
         )
+
+    # Emit one recurrence event + notification only when a healthy check occurred since the previous observation
+    if prev_last_observed_at is not None and observed_at > prev_last_observed_at:
+        last_healthy_at = db.scalar(
+            select(HealthCheck.checked_at)
+            .where(
+                HealthCheck.service_id == service.id,
+                HealthCheck.status == HealthStatus.HEALTHY.value,
+                HealthCheck.checked_at > prev_last_observed_at,
+                HealthCheck.checked_at < observed_at,
+            )
+            .order_by(desc(HealthCheck.checked_at))
+            .limit(1)
+        )
+        if last_healthy_at is not None:
+            db.add(
+                IncidentEvent(
+                    incident_id=incident.id,
+                    event_type="incident_recurred",
+                    title=f"Incident recurred after recovery (occurrence #{incident.occurrence_count})",
+                    description=evidence_content,
+                    actor_type="system",
+                    actor_id=detection_source,
+                    event_data={
+                        "occurrence_count": incident.occurrence_count,
+                        "recovered_at": last_healthy_at.isoformat(),
+                        "recurred_at": observed_at.isoformat(),
+                    },
+                )
+            )
+            record_audit_event(
+                db,
+                actor_type="system",
+                actor_id="detection_engine",
+                action="incident.recurred",
+                entity_type="incident",
+                entity_id=str(incident.id),
+                organization_id=incident.organization_id,
+                incident_id=incident.id,
+                event_data={
+                    "incident_number": incident.incident_number,
+                    "occurrence_count": incident.occurrence_count,
+                    "recovered_at": last_healthy_at.isoformat(),
+                },
+            )
+            emit_notification(
+                db,
+                organization_id=incident.organization_id,
+                incident_id=incident.id,
+                environment_id=incident.environment_id,
+                category="incident_recurred",
+                severity=new_sev.value,
+                title=f"{incident.incident_number} recurred: {service.name}",
+                message=f"Service recovered at {last_healthy_at.isoformat()} and failed again: {evidence_content}",
+                fingerprint=f"incident_recurred:{incident.id}:{last_healthy_at.isoformat()}",
+            )
 
     return incident

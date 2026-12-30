@@ -221,7 +221,8 @@ def compute_operational_kpis(
             .group_by(HealthCheck.status)
         ).all()
         for status_val, cnt, max_dt in hc_rows:
-            total_checks += int(cnt)
+            if status_val != HealthStatus.UNKNOWN.value:
+                total_checks += int(cnt)
             if status_val in {HealthStatus.HEALTHY.value, HealthStatus.DEGRADED.value}:
                 healthy_checks += int(cnt)
             if max_dt and (latest_check_at is None or max_dt > latest_check_at):
@@ -336,7 +337,8 @@ def compute_infrastructure_reliability(
                 last_healthy_at = max_dt
 
         total = sum(counts.values())
-        avail = ((counts["healthy"] + counts["degraded"]) / total * 100.0) if total > 0 else None
+        known_total = counts["healthy"] + counts["degraded"] + counts["unhealthy"] + counts["unreachable"]
+        avail = ((counts["healthy"] + counts["degraded"]) / known_total * 100.0) if known_total > 0 else None
         inc_count = int(
             db.scalar(
                 select(func.count(Incident.id)).where(

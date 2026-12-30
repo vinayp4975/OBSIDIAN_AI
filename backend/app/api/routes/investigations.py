@@ -34,9 +34,19 @@ async def _run_in_background(investigation_id: uuid.UUID) -> None:
         return
     with factory() as db:
         inv = db.get(Investigation, investigation_id)
-        if inv is not None and inv.investigation_status == InvestigationStatus.PENDING.value:
+        if inv is None or inv.investigation_status != InvestigationStatus.PENDING.value:
+            return
+        try:
             await run_investigation(db, inv)
             db.commit()
+        except Exception as exc:
+            db.rollback()
+            inv = db.get(Investigation, investigation_id)
+            if inv is not None and inv.investigation_status != InvestigationStatus.COMPLETED.value:
+                inv.investigation_status = InvestigationStatus.FAILED.value
+                inv.error_category = "internal_error"
+                inv.error_message = f"{type(exc).__name__}: {exc}"
+                db.commit()
 
 
 @router.get("/investigations/status")

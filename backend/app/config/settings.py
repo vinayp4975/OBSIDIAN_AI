@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Optional
 from urllib.parse import urlparse
-from pydantic import Field, field_validator, model_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1", "[::1]"}
@@ -38,9 +38,18 @@ class Settings(BaseSettings):
     llm_provider: Optional[str] = Field(default=None, validation_alias="LLM_PROVIDER")
     llm_model: Optional[str] = Field(default=None, validation_alias="LLM_MODEL")
     llm_api_key: Optional[str] = Field(default=None, validation_alias="LLM_API_KEY")
-    llm_timeout_seconds: int = Field(default=30, ge=5, le=120, validation_alias="LLM_TIMEOUT_SECONDS")
+    llm_base_url: Optional[str] = Field(default=None, validation_alias="LLM_BASE_URL")
+    llm_timeout_seconds: int = Field(
+        default=30,
+        ge=5,
+        le=300,
+        validation_alias=AliasChoices("LLM_TIMEOUT_SECONDS", "LLM_TIMEOUT"),
+    )
     llm_max_retries: int = Field(default=2, ge=0, le=5, validation_alias="LLM_MAX_RETRIES")
     llm_max_concurrent_requests: int = Field(default=2, ge=1, le=10, validation_alias="LLM_MAX_CONCURRENT_REQUESTS")
+    llm_num_ctx: Optional[int] = Field(default=None, ge=512, le=131072, validation_alias="LLM_NUM_CTX")
+    llm_num_predict: Optional[int] = Field(default=None, ge=128, le=32768, validation_alias="LLM_NUM_PREDICT")
+    llm_think: Optional[bool] = Field(default=None, validation_alias="LLM_THINK")
     investigation_enabled: bool = Field(default=True, validation_alias="INVESTIGATION_ENABLED")
     investigation_cooldown_seconds: int = Field(
         default=120, ge=10, le=3600, validation_alias="INVESTIGATION_COOLDOWN_SECONDS"
@@ -108,6 +117,7 @@ class Settings(BaseSettings):
         "llm_provider",
         "llm_model",
         "llm_api_key",
+        "llm_base_url",
         "target_system_url",
         "target_system_api_token",
         "telemetry_ingest_secret",
@@ -153,7 +163,9 @@ class Settings(BaseSettings):
         provider = (self.llm_provider or self.ai_provider or "").strip().lower() or None
         model = self.llm_model or self.ai_model
         api_key = self.llm_api_key
-        if not api_key:
+        local_providers = {"ollama", "openai_compatible", "qwen_local", "local_openai"}
+
+        if not api_key and provider not in local_providers:
             if provider == "gemini":
                 api_key = self.gemini_api_key
             elif provider == "openai":
@@ -169,14 +181,30 @@ class Settings(BaseSettings):
             model = "gemini-2.5-flash"
         elif not model and provider == "openai":
             model = "gpt-4o-mini"
-        enabled = bool(self.llm_enabled and provider and api_key)
+        elif not model and provider in {"ollama", "qwen_local"}:
+            model = "qwen3:8b"
+
+        has_credentials = bool(api_key) or (provider in local_providers)
+        enabled = bool(self.llm_enabled and provider and model and has_credentials)
         return enabled, provider, model, api_key
+
+    def resolve_llm_base_url(self, provider: Optional[str] = None) -> Optional[str]:
+        if self.llm_base_url:
+            return self.llm_base_url.rstrip("/")
+        resolved_provider = (provider or self.llm_provider or self.ai_provider or "").strip().lower()
+        if resolved_provider in {"ollama", "qwen_local"}:
+            return "http://127.0.0.1:11434"
+        if resolved_provider == "openai":
+            return "https://api.openai.com/v1"
+        return None
 
     def get_ai_configuration_status(self) -> dict[str, Optional[str]]:
         enabled, provider, model, api_key = self.resolve_llm_config()
+        is_local = provider in {"ollama", "openai_compatible", "qwen_local", "local_openai"}
+        has_credentials = bool(api_key) or is_local
         if enabled:
             status = "configured"
-        elif provider and api_key and not self.llm_enabled:
+        elif provider and model and has_credentials and not self.llm_enabled:
             status = "disabled"
         else:
             status = "unconfigured"
@@ -190,8 +218,8 @@ class Settings(BaseSettings):
         return {h.strip().lower() for h in self.monitoring_allowed_hosts.split(",") if h.strip()}
 
     def is_dev_access_active(self) -> bool:
-        """Stage 12: Direct unauthenticated development sessions are permanently disabled."""
-        return False
+        """Activate development auth bypass only when APP_ENV=development and DEV_ACCESS_ENABLED=true."""
+        return self.app_env == "development" and self.dev_access_enabled
 
     def get_email_configuration_status(self) -> dict[str, object]:
         configured = bool(self.smtp_enabled and self.smtp_host and self.smtp_from_email)

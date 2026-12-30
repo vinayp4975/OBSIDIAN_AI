@@ -182,6 +182,7 @@ class InvestigationScheduler:
                     .join(Incident, Incident.id == Investigation.incident_id)
                     .where(Investigation.investigation_status == InvestigationStatus.PENDING.value)
                     .order_by(desc(Incident.priority_score), Investigation.created_at.asc())
+                    .with_for_update(skip_locked=True, of=Investigation)
                     .limit(settings.llm_max_concurrent_requests)
                 ).all()
 

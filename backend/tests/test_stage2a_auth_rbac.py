@@ -48,7 +48,11 @@ def _login(client: TestClient, email: str, password: str) -> str:
     return res.json()["data"]["csrf_token"]
 
 
-def test_auth_login_logout_csrf_expiry_and_rate_limit(db_session: Session):
+def test_auth_login_logout_csrf_expiry_and_rate_limit(db_session: Session, monkeypatch: pytest.MonkeyPatch):
+    from app.config.settings import get_settings
+
+    monkeypatch.setenv("DEV_ACCESS_ENABLED", "false")
+    get_settings.cache_clear()
     login_rate_limiter.clear_all()
     admin_email = f"admin-{uuid.uuid4().hex[:6]}@obsidian.local"
     admin = User(
@@ -328,10 +332,10 @@ def test_dev_access_policy_and_session_isolation(db_session: Session, monkeypatc
 
     try:
         with _make_client(db_session) as client:
-            # Stage 12: DEV_ACCESS_ENABLED=true cannot re-enable unauthenticated dev-session
-            assert client.get("/api/v1/system/status").json()["data"]["devAccessEnabled"] is False
-            assert client.post("/api/v1/auth/dev-session", json={"workspace": "admin"}).status_code in (404, 405)
-            assert client.post("/api/v1/auth/dev-session", json={"workspace": "client"}).status_code in (404, 405)
+            # Development access active when APP_ENV=development and DEV_ACCESS_ENABLED=true
+            assert client.get("/api/v1/system/status").json()["data"]["devAccessEnabled"] is True
+            assert client.post("/api/v1/auth/dev-session", json={"workspace": "admin"}).status_code == 200
+            assert client.post("/api/v1/auth/dev-session", json={"workspace": "client"}).status_code == 200
 
             # Genuine login works with HTTP-only cookie + CSRF and enforces org isolation
             admin_res = client.post("/api/v1/auth/login", json={"email": dev_admin_email, "password": "DevPass123!"})

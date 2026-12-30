@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import type { UserRole } from '../../types/auth';
@@ -15,13 +15,41 @@ export function ProtectedRoute({ allowedRole, children }: ProtectedRouteProps) {
     backendAvailable,
     databaseStatus,
     authError,
+    devAccessEnabled,
+    enterDevWorkspace,
     retryAuthInit,
   } = useAuth();
+  const [switchingWorkspace, setSwitchingWorkspace] = useState(false);
+  const switchingRef = useRef(false);
 
-  if (initializing) {
+  const needsDevSwitch =
+    !initializing &&
+    backendAvailable &&
+    databaseStatus === 'healthy' &&
+    devAccessEnabled &&
+    (!user || user.role !== allowedRole);
+
+  useEffect(() => {
+    if (!needsDevSwitch || switchingRef.current) return;
+    let active = true;
+    switchingRef.current = true;
+    setSwitchingWorkspace(true);
+    const targetWorkspace = allowedRole === 'PROJECT_ADMIN' ? 'admin' : 'client';
+    void enterDevWorkspace(targetWorkspace).finally(() => {
+      switchingRef.current = false;
+      if (active) {
+        setSwitchingWorkspace(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [needsDevSwitch, allowedRole, enterDevWorkspace]);
+
+  if (initializing || switchingWorkspace || needsDevSwitch) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F7F7FB] text-sm text-[#64748B]">
-        Verifying session...
+        {switchingWorkspace || needsDevSwitch ? 'Loading workspace...' : 'Verifying session...'}
       </div>
     );
   }

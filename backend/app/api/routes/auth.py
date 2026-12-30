@@ -5,7 +5,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from app.config.settings import get_settings
-from app.core.auth import AuthenticatedUser, get_current_user, require_csrf
+from app.core.auth import (
+    AuthenticatedUser,
+    ensure_dev_user,
+    get_current_user,
+    is_loopback_request,
+    require_csrf,
+)
 from app.core.exceptions import AppError
 from app.core.security import (
     generate_token,
@@ -228,6 +234,28 @@ def login(
     )
 
 
+@router.post("/dev-session")
+def create_dev_session(
+    payload: DevSessionRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    if not settings.is_dev_access_active() or not is_loopback_request(request):
+        raise AppError("Development session endpoint is disabled", status_code=404, code="NOT_FOUND")
+
+    user = ensure_dev_user(db, payload.workspace)
+    orgs = _load_user_organizations(db, user)
+    return _issue_session_response(
+        db=db,
+        user=user,
+        orgs=orgs,
+        request=request,
+        action="auth.dev_session_created",
+        event_data={"workspace": payload.workspace, "role": user.role},
+    )
+
+
 @router.post("/logout")
 def logout(
     request: Request,
@@ -235,21 +263,22 @@ def logout(
     db: Session = Depends(get_db),
 ):
     settings = get_settings()
-    session_row = db.get(AuthSession, current_user.session_id)
-    if session_row and session_row.revoked_at is None:
-        session_row.revoked_at = datetime.now(timezone.utc)
+    if not current_user.is_dev_bypass:
+        session_row = db.get(AuthSession, current_user.session_id)
+        if session_row and session_row.revoked_at is None:
+            session_row.revoked_at = datetime.now(timezone.utc)
 
-    record_audit_event(
-        db,
-        actor_type=current_user.actor_type,
-        actor_id=current_user.actor_id,
-        action="auth.logout",
-        entity_type="auth_session",
-        entity_id=str(current_user.session_id),
-        organization_id=current_user.organization_ids[0] if current_user.organization_ids else None,
-        request_id=getattr(request.state, "request_id", None),
-    )
-    db.commit()
+        record_audit_event(
+            db,
+            actor_type=current_user.actor_type,
+            actor_id=current_user.actor_id,
+            action="auth.logout",
+            entity_type="auth_session",
+            entity_id=str(current_user.session_id),
+            organization_id=current_user.organization_ids[0] if current_user.organization_ids else None,
+            request_id=getattr(request.state, "request_id", None),
+        )
+        db.commit()
 
     json_resp = success_response({"logged_out": True})
     json_resp.delete_cookie(key=settings.session_cookie_name, path="/")
@@ -277,6 +306,9 @@ def get_csrf_token(
     current_user: AuthenticatedUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    settings = get_settings()
+    if current_user.is_dev_bypass and settings.is_dev_access_active():
+        return success_response({"csrf_token": generate_token()})
     session_row = db.get(AuthSession, current_user.session_id)
     if session_row is None:
         raise AppError("Session unavailable", status_code=401, code="UNAUTHORIZED")

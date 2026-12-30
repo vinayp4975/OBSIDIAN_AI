@@ -16,14 +16,22 @@ class DatabaseStatusInfo(BaseModel):
 
 
 class AiProviderStatusInfo(BaseModel):
-    status: Literal["configured", "unconfigured"]
+    status: Literal["configured", "disabled", "unconfigured"]
     provider: Optional[str] = None
     model: Optional[str] = None
+    reachable: Optional[bool] = None
+    modelAvailable: Optional[bool] = None
+    endpoint: Optional[str] = None
+    message: Optional[str] = None
 
 
 class TargetEnvironmentStatusInfo(BaseModel):
-    status: Literal["not_connected", "unconfigured"]
+    status: Literal["connected", "unreachable", "not_connected", "unconfigured"]
     configured: bool
+    reachable: Optional[bool] = None
+    evidenceCollection: Optional[Literal["ok", "failed", "unconfigured"]] = None
+    endpoint: Optional[str] = None
+    message: Optional[str] = None
 
 
 class SystemStatusPayload(BaseModel):

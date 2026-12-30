@@ -1,4 +1,5 @@
 import time
+from typing import Optional
 from urllib.parse import urljoin
 import httpx
 from app.models.enums import HealthStatus
@@ -19,6 +20,7 @@ class HttpServiceCollector(BaseCollector):
         service: Service,
         config: MonitoringConfiguration,
         allowed_hosts: set[str],
+        bearer_token: Optional[str] = None,
     ) -> CollectorObservation:
         base_url = config.target_url
         ok, reason = validate_http_target_url(base_url, allowed_hosts)
@@ -53,6 +55,10 @@ class HttpServiceCollector(BaseCollector):
                 collector_error=True,
             )
 
+        headers = {"Accept": "application/json,text/plain"}
+        if bearer_token:
+            headers["Authorization"] = f"Bearer {bearer_token}"
+
         started = time.perf_counter()
         try:
             async with httpx.AsyncClient(
@@ -60,7 +66,7 @@ class HttpServiceCollector(BaseCollector):
                 timeout=float(config.timeout_seconds),
                 trust_env=False,
             ) as client:
-                resp = await client.get(full_url, headers={"Accept": "application/json,text/plain"})
+                resp = await client.get(full_url, headers=headers)
             latency_ms = max(0, int((time.perf_counter() - started) * 1000))
             metrics: list[tuple[str, float, str]] = [
                 ("response_latency", float(latency_ms), "ms"),

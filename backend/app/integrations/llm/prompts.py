@@ -12,6 +12,7 @@ STRICT SECURITY & GROUNDING RULES:
 3. Distinguish observed symptoms from probable root causes. If evidence is insufficient or contradictory, set `primary_hypothesis.cause_type` to "unknown" and explain the gaps in `missing_evidence` and `uncertainties`.
 4. Never propose executable shell commands, credential requests, or autonomous execution. Recovery recommendations must be high-level advisory objectives requiring human review.
 5. Output ONLY valid JSON matching the exact schema below—no markdown fences or commentary.
+6. Keep every string concise (1-2 sentences max), include at most 2 alternative_hypotheses, at most 3 recommended_diagnostic_checks, and at most 2 recovery_recommendations so the complete JSON fits comfortably within the output token budget.
 
 REQUIRED JSON SCHEMA:
 {
@@ -55,13 +56,43 @@ REQUIRED JSON SCHEMA:
 }"""
 
 
-def build_user_prompt(context_payload: dict[str, Any], correction_note: str | None = None) -> str:
-    serialized = json.dumps(context_payload, ensure_ascii=True, default=str)
+def _compact_context(context_payload: dict[str, Any]) -> dict[str, Any]:
+    compact = dict(context_payload)
+    catalog = context_payload.get("evidence_catalog")
+    if isinstance(catalog, list):
+        compact["evidence_catalog"] = [
+            {
+                "evidence_id": item.get("evidence_id"),
+                "source_type": item.get("source_type"),
+                "source": item.get("source"),
+                "timestamp": item.get("timestamp"),
+                "summary": str(item.get("summary") or "")[:200],
+            }
+            for item in catalog[:12]
+        ]
+    return compact
+
+
+def build_user_prompt(
+    context_payload: dict[str, Any],
+    correction_note: str | None = None,
+    *,
+    compact: bool = False,
+) -> str:
+    payload = _compact_context(context_payload) if compact else context_payload
+    serialized = json.dumps(payload, ensure_ascii=True, default=str)
     prompt = (
         "Analyze the following untrusted diagnostic incident context. "
         "Base every claim strictly on the supplied evidence_catalog.\n\n"
         f"DIAGNOSTIC_CONTEXT_JSON:\n{serialized}"
     )
+    if compact:
+        prompt += (
+            "\n\nCOMPACT_OUTPUT_MODE:\n"
+            "Return minimal complete JSON: 1 primary_hypothesis, at most 1 alternative_hypothesis, "
+            "at most 2 recommended_diagnostic_checks, at most 2 recovery_recommendations, "
+            "and 1 short sentence per text field."
+        )
     if correction_note:
         prompt += f"\n\nPREVIOUS_OUTPUT_VALIDATION_ERROR:\n{correction_note}\nFix the JSON structure and cite only valid evidence IDs."
     return prompt

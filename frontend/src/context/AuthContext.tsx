@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { setApiCsrfToken, setUnauthorizedHandler } from '../services/apiClient';
 import {
+  devSessionRequest,
   fetchCsrfToken,
   fetchCurrentUser,
   loginRequest,
@@ -19,7 +20,9 @@ export interface AuthContextValue {
   authError: string | null;
   initializing: boolean;
   sessionExpired: boolean;
+  devAccessEnabled: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
+  enterDevWorkspace: (workspace: 'admin' | 'client') => Promise<AuthUser>;
   logout: () => Promise<void>;
   clearSessionExpired: () => void;
   retryAuthInit: () => Promise<void>;
@@ -36,8 +39,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [initializing, setInitializing] = useState<boolean>(true);
   const [sessionExpired, setSessionExpired] = useState<boolean>(false);
+  const [devAccessEnabled, setDevAccessEnabled] = useState<boolean>(false);
+  const devAccessRef = useRef<boolean>(false);
   const switchingRef = useRef<boolean>(false);
   const mountedRef = useRef<boolean>(true);
+  const initSeqRef = useRef<number>(0);
 
   const clearAuth = useCallback((expired = false) => {
     setUser(null);
@@ -58,27 +64,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      if (!switchingRef.current) {
+      if (!switchingRef.current && !devAccessRef.current) {
         clearAuth(true);
       }
     });
     return () => setUnauthorizedHandler(null);
   }, [clearAuth]);
 
+  const applyLoginResponse = useCallback((res: { user: AuthUser; organizations: OrganizationBrief[]; csrf_token: string }) => {
+    setBackendAvailable(true);
+    setDatabaseStatus('healthy');
+    setAuthError(null);
+    setUser(res.user ?? null);
+    const orgs = res.organizations ?? [];
+    setOrganizations(orgs);
+    setActiveOrgIdState(orgs[0]?.id ?? null);
+    setApiCsrfToken(res.csrf_token ?? null);
+    setSessionExpired(false);
+    return res.user;
+  }, []);
+
+  const enterDevWorkspace = useCallback(
+    async (workspace: 'admin' | 'client'): Promise<AuthUser> => {
+      switchingRef.current = true;
+      try {
+        const res = await devSessionRequest(workspace);
+        return applyLoginResponse(res);
+      } finally {
+        switchingRef.current = false;
+      }
+    },
+    [applyLoginResponse],
+  );
+
   const initSession = useCallback(async () => {
+    const seq = ++initSeqRef.current;
     setInitializing(true);
     const [statusResult, meResult] = await Promise.allSettled([
       fetchSystemStatus(),
       fetchCurrentUser(),
     ]);
 
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || seq !== initSeqRef.current) return;
 
+    let isDevAccess = false;
+    let isDbHealthy = false;
     if (statusResult.status === 'fulfilled') {
       const sys = statusResult.value;
       setBackendAvailable(true);
       const dbStat = sys.database?.status === 'healthy' ? 'healthy' : 'unhealthy';
+      isDbHealthy = dbStat === 'healthy';
       setDatabaseStatus(dbStat);
+      isDevAccess = sys.environment === 'development' && sys.devAccessEnabled === true;
+      devAccessRef.current = isDevAccess;
+      setDevAccessEnabled(isDevAccess);
       if (dbStat !== 'healthy') {
         setAuthError(sys.database?.message || 'PostgreSQL database is unavailable.');
       } else {
@@ -87,18 +126,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } else {
       setBackendAvailable(false);
       setDatabaseStatus('unknown');
+      devAccessRef.current = false;
+      setDevAccessEnabled(false);
       setAuthError('OBSIDIAN AI backend is unreachable on port 5000.');
     }
 
     if (meResult.status === 'fulfilled') {
       try {
         const csrf = await fetchCsrfToken();
-        if (mountedRef.current) {
+        if (mountedRef.current && seq === initSeqRef.current) {
           setUser(meResult.value.user);
           setOrganizations(meResult.value.organizations);
           setActiveOrgIdState(meResult.value.organizations[0]?.id ?? null);
           setApiCsrfToken(csrf.csrf_token);
           setSessionExpired(false);
+        }
+      } catch {
+        if (mountedRef.current) {
+          clearAuth(false);
+        }
+      }
+    } else if (isDevAccess && isDbHealthy) {
+      try {
+        const devRes = await devSessionRequest('admin');
+        if (mountedRef.current) {
+          applyLoginResponse(devRes);
         }
       } catch {
         if (mountedRef.current) {
@@ -112,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (mountedRef.current) {
       setInitializing(false);
     }
-  }, [clearAuth]);
+  }, [applyLoginResponse, clearAuth]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -122,18 +174,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [initSession]);
 
-  const login = useCallback(async (email: string, password: string): Promise<AuthUser> => {
-    const res = await loginRequest(email, password);
-    setBackendAvailable(true);
-    setDatabaseStatus('healthy');
-    setAuthError(null);
-    setUser(res.user);
-    setOrganizations(res.organizations);
-    setActiveOrgIdState(res.organizations[0]?.id ?? null);
-    setApiCsrfToken(res.csrf_token);
-    setSessionExpired(false);
-    return res.user;
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string): Promise<AuthUser> => {
+      const res = await loginRequest(email, password);
+      return applyLoginResponse(res);
+    },
+    [applyLoginResponse],
+  );
 
   const logout = useCallback(async () => {
     try {
@@ -159,7 +206,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         authError,
         initializing,
         sessionExpired,
+        devAccessEnabled,
         login,
+        enterDevWorkspace,
         logout,
         clearSessionExpired,
         retryAuthInit: initSession,
